@@ -151,9 +151,9 @@ pub fn solve(w: f64, h: f64, n: u32, f: f64, degrees: f64, m: f64) -> Option<Sol
 impl Input {
     pub fn valid(self) -> bool {
         (480..=560).contains(&self.angle_mdeg)
-            && self.angle_mdeg % 5 == 0
+            && self.angle_mdeg.is_multiple_of(5)
             && self.margin_pct <= 20
-            && self.margin_pct % 5 == 0
+            && self.margin_pct.is_multiple_of(5)
     }
     pub fn predict(self) -> Option<Solution> {
         if !self.valid() {

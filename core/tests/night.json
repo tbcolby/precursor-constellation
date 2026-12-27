@@ -1,0 +1,181 @@
+{
+  "simulation": true,
+  "session": "sample-night",
+  "replica": "archive-A",
+  "epoch": "first",
+  "expected_commands": 0,
+  "expect_fields": [
+    "captured",
+    "verified",
+    "notes",
+    "stale"
+  ],
+  "events": [
+    {
+      "id": "a",
+      "type": "snapshot",
+      "captured": [
+        "sim-01",
+        "sim-02",
+        "sim-03",
+        "sim-04",
+        "sim-05",
+        "sim-06",
+        "sim-07"
+      ],
+      "verified": [
+        "sim-01",
+        "sim-02",
+        "sim-03",
+        "sim-04",
+        "sim-05",
+        "sim-06",
+        "sim-07"
+      ],
+      "expect": [
+        7,
+        7,
+        0,
+        false
+      ]
+    },
+    {
+      "id": "b",
+      "type": "cut",
+      "expect": [
+        7,
+        7,
+        0,
+        true
+      ]
+    },
+    {
+      "id": "c",
+      "type": "note",
+      "note_id": "note-1",
+      "text": "Cloud crossed the south limb.",
+      "expect": [
+        7,
+        7,
+        1,
+        true
+      ]
+    },
+    {
+      "id": "c",
+      "type": "note",
+      "note_id": "note-1",
+      "text": "Cloud crossed the south limb.",
+      "expect": [
+        7,
+        7,
+        1,
+        true
+      ]
+    },
+    {
+      "id": "d",
+      "type": "snapshot",
+      "captured": [
+        "sim-01",
+        "sim-02",
+        "sim-03",
+        "sim-04",
+        "sim-05",
+        "sim-06",
+        "sim-07",
+        "sim-08",
+        "sim-09",
+        "sim-10",
+        "sim-11",
+        "sim-12"
+      ],
+      "verified": [
+        "sim-01",
+        "sim-02",
+        "sim-03",
+        "sim-04",
+        "sim-05",
+        "sim-06",
+        "sim-07",
+        "sim-09",
+        "sim-10",
+        "sim-11",
+        "sim-12"
+      ],
+      "pending": [
+        "sim-08"
+      ],
+      "expect": [
+        12,
+        11,
+        1,
+        false
+      ]
+    },
+    {
+      "id": "d",
+      "type": "snapshot",
+      "captured": [
+        "sim-01",
+        "sim-02",
+        "sim-03",
+        "sim-04",
+        "sim-05",
+        "sim-06",
+        "sim-07",
+        "sim-08",
+        "sim-09",
+        "sim-10",
+        "sim-11",
+        "sim-12"
+      ],
+      "verified": [
+        "sim-01",
+        "sim-02",
+        "sim-03",
+        "sim-04",
+        "sim-05",
+        "sim-06",
+        "sim-07",
+        "sim-09",
+        "sim-10",
+        "sim-11",
+        "sim-12"
+      ],
+      "pending": [
+        "sim-08"
+      ],
+      "expect": [
+        12,
+        11,
+        1,
+        false
+      ]
+    },
+    {
+      "id": "e",
+      "type": "receipt",
+      "capture": "sim-08",
+      "pending": [],
+      "expect": [
+        12,
+        12,
+        1,
+        false
+      ]
+    },
+    {
+      "id": "e",
+      "type": "receipt",
+      "capture": "sim-08",
+      "pending": [],
+      "expect": [
+        12,
+        12,
+        1,
+        false
+      ]
+    }
+  ]
+}
