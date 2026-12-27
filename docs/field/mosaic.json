@@ -1,0 +1,35 @@
+{
+  "angle_deg": 0.5,
+  "assumptions": "Square pixels, centered disk, unrotated grid, no sky projection.",
+  "body": "Canon2000D",
+  "camera": "Canon 2000D",
+  "columns": 1,
+  "coordinates": "Image pixels from disk center. Right +X, down +Y.",
+  "diameter_px": 4771.118673183273,
+  "focal_mm": 2032,
+  "glass": "Se8",
+  "margin_pct_each_edge": 0,
+  "overlap_pct_usable": 25,
+  "panels": [
+    {
+      "column": 1,
+      "row": 1,
+      "tile": 1,
+      "x_px": 0,
+      "y_px": -1503.3632286995514
+    },
+    {
+      "column": 1,
+      "row": 2,
+      "tile": 2,
+      "x_px": 0,
+      "y_px": 1503.3632286995514
+    }
+  ],
+  "rows": 2,
+  "schema": "constellation.mosaic.v1",
+  "source": "simulated",
+  "subject": "Moon 0.500 deg",
+  "usable_height_px": 4008.9686098654706,
+  "usable_width_px": 6000
+}

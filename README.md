@@ -2,9 +2,11 @@
 
 **Will the Moon fit?** Open the [browser instrument](https://colbysdatamovers.com/precursor.html#constellation) and press **Right** once. The Moon goes from 119.01% of the Canon frame height to 35.14%. Press **F1** to follow the calculation.
 
-[![The Moon clips on the 8SE](docs/try.png)](docs/try.png) [![The disk fits at 600 mm](docs/sigma.png)](docs/sigma.png)
+[![The Moon clips on the 8SE](docs/field/try.png)](docs/field/try.png) [![The disk fits at 600 mm](docs/field/sigma.png)](docs/field/sigma.png)
 
 The Xous app runs offline. The store simulator runs the same Rust reducer compiled to WebAssembly. The two displays draw independently. **SIM** means the disk, equipment choices and lost-link exercise are illustrative. Nothing discovers, pairs, aims, guides, exposes or triggers a camera. Use at night. No solar mode.
+
+**Keep the 8SE.** Try [a two-panel mosaic](https://colbysdatamovers.com/precursor.html#constellation/panels). Press Enter to lose one panel. Press F2 to see how much additional overlap protects. Press F4 to restore, then save the chart in the browser. See the [worked example, measurements and limits](docs/field-report.md).
 
 ## Try it
 
@@ -17,6 +19,10 @@ The Xous app runs offline. The store simulator runs the same Rust reducer compil
 | F3 / K | Freeze a copy. Type a note and use Enter or F1 to write it |
 | F4 / B | Open the field book on the frame screen. Use arrows to choose, Enter to restore a copy |
 | C, T, E | Compare bodies, test a chord or try an eyepiece |
+| P | Compare six focal lengths. Left and Right preview glass. Up and Down change the assumed subject size. F1 applies only the selected glass to the working Moon |
+| G | Explore the framing limit at an assumed drift speed. This is separate from exposure or tracking |
+| M | Step through the panels with F1. F2 cycles overlap, F3 changes glass and Enter toggles the missing-panel rehearsal |
+| F3 inside the book | Read frame history and the entire note. F1 and F2 page through it |
 | L, ?, R | Rehearse a lost link, show help or reset the working frame |
 | F4 in a view | Return one level or cancel entry. Backspace deletes a character in a text field |
 
@@ -67,4 +73,4 @@ cargo run --manifest-path core/Cargo.toml --example plate < docs/sample.json
 
 Only import records from a trusted source. Structural and arithmetic consistency checks do not prove authenticity. There is no approved physical PDDB transfer or automatic sync to Tyler.app. The versioned files leave that integration separate from the interactive tool.
 
-Apache-2.0. The illustrative artwork on the website is separate from the source distributed here.
+Apache-2.0. The repository includes a small packed brightness map derived from the portal illustration. The full website illustration stays on the shelf.

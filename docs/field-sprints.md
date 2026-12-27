@@ -28,3 +28,15 @@ Press Enter in Tiles to temporarily omit the selected panel. Compute the unique 
 ### 12 · Check the mathematics and the cost
 
 Use an independent area estimate for off-axis panels, verify symmetry, one-panel and zero-area bounds, and test the largest grid. Compare two image sizes, warm and cold rendering work, page load and the cost of adding the drill. Exercise the help text and high-density grid. Run hosted and emulated builds, the browser storage suite and public release checks. Pause for the next pair before further implementation.
+
+## Review after 11 and 12
+
+In the Canon two-panel scenario, changing usable overlap from 25% to 35% reduced the area lost with one missing exposure from 36.73% to 31.55%. Both renderers show the same reversal. The price of more overlap can be an extra row on a larger subject. A test independently rasterized 510 single-panel removals. The initial two-panel chart and its exported coordinates stayed unchanged when a preview was canceled. See [the field report](field-report.md) for sizes, performance and limits.
+
+### 13 · How much can the framing be wrong? · Planned
+
+Add a placement tolerance rehearsal to the existing simulator. Keep the planned grid as an immutable reference. Let the operator displace one tile in signed image pixels. Show the first visible gap, loss of edge margin and overlap with the next panel. Begin with a pure translation along one axis. Make the unsupported rotation assumption obvious. Offer two alternatives when the first gap appears, an extra panel or additional overlap. Compare the original and revised count and area on one screen. No model of mount motion, calibration or guiding.
+
+### 14 · Check the limits · Planned
+
+Test exact contact, a one-pixel gap, mirror symmetry, a lost corner that misses the disk, offsets larger than one tile, and return to the untouched reference. Compare against independent union rasterization. Validate readable one-bit hatching at maximum density and make subpixel uncertainty explicit. Check the unchanged v1 file, old links, memory bounds, cold and warm drawing costs and all existing vectors. Review before selecting the next two sprints. Do not branch into other photography features without separate review.
