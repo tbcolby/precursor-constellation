@@ -8,6 +8,10 @@ The Xous app runs offline. The store simulator runs the same Rust reducer compil
 
 **Keep the 8SE.** Try [a two-panel mosaic](https://colbysdatamovers.com/precursor.html#constellation/panels). Press Enter to lose one panel. Press F2 to see how much additional overlap protects. Press F4 to restore, then save the chart in the browser. See the [worked example, measurements and limits](docs/field-report.md).
 
+**How far can a panel slip?** [Try the shift rehearsal](https://colbysdatamovers.com/precursor.html#constellation/offset). In Tiles, Y previews vertical placement. F3 jumps to the first gap, then to the opposite one. Left and Right move a pixel. Up and Down move 100. F1 switches panels. F2 tests another overlap beginning at tile one. F4 or Enter restores the exact starting layout. [Read the limits](docs/shift.md).
+
+The [mosaics](https://colbysdatamovers.com/precursor.html#constellation/section/mosaics), [field book](https://colbysdatamovers.com/precursor.html#constellation/section/book) and [rehearsal](https://colbysdatamovers.com/precursor.html#constellation/section/rehearsal) sections share your current instrument. Browse with the arrow buttons. Starting an example is separate.
+
 ## Try it
 
 | Input | What happens |

@@ -54,3 +54,15 @@ Give the existing companion one address per activity, with different backgrounds
 ### 16 · Consistency and release
 
 Check direct links, keyboard isolation, back and forward, draft survival, retries, reduced motion, mobile reflow, all scenarios and file boundaries. Keep shelf behavior intact outside the companion. Compare the delivered assets after publication. Pause to review, then specify the next pair. Portal releases follow the fourth sprint in each group. Every second sprint receives a review. Every sixth receives a performance and capability review.
+
+## Review after 15 and 16
+
+The section browser and instrument have separate state. Entering a section preserves the instrument and draft. Choosing a demo is explicit. The first design placed two unrelated examples under the field book. Replacing them with actions that read the current book and annotate the working frame made that section useful with a real local draft. Coverage tests now include a sub-display gap that cannot be seen in the diagram. The numerical result stays visible.
+
+### 17 · Compare two plans · Proposed
+
+Pin one synthetic layout and inspect an alternative side by side. Show counts, reserved edges, useful overlap, the most sensitive vertical displacement and worst single-panel loss. Only compare on an identical subject and camera profile. Name the reason if they differ. Preserve the unmodified v1 chart, enable cancel and keep both plans local. There is no composite score that hides a trade-off.
+
+### 18 · Performance and capability review · Proposed
+
+Use a separate raster reference to rank the worst panel. Profile all allowed grids, memory peak, repeated swaps, navigation and idle energy proxies. Aim to avoid a second full diagram allocation and never block an input while a comparison initializes. Test ties, single panels and symmetric grids. Recheck time, executable size, page bytes, twelve interactions and the transfer boundary. Review at eighteen, plan nineteen and twenty, then publish the verified portal changes at twenty.
