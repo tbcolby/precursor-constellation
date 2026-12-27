@@ -14,6 +14,10 @@ pub enum View {
     Help,
     Link,
     Note,
+    Plan,
+    Drift,
+    Mosaic,
+    Review,
 }
 #[derive(Clone, Debug, PartialEq)]
 pub enum Effect {
@@ -24,6 +28,8 @@ pub enum Effect {
 #[derive(Clone, Default)]
 pub struct App {
     pub input: Input,
+    pub plan: crate::planning::Plan,
+    pub page: usize,
     pub view: View,
     pub row: usize,
     pub draft: String,
@@ -56,9 +62,14 @@ pub const ENTER: char = '\r';
 pub const BACK: char = '\x08';
 impl App {
     pub fn load(&mut self, rows: Vec<Plate>, trace: Option<Night>) {
+        let keep = self.book.get(self.selected).map(|p| p.id.clone());
         self.book = rows;
         self.book.reverse();
-        self.selected = 0;
+        self.selected = self
+            .book
+            .iter()
+            .position(|p| Some(&p.id) == keep.as_ref())
+            .unwrap_or(0);
         if let Some(n) = trace {
             self.night = n
         }
@@ -111,6 +122,17 @@ impl App {
         self.view = v;
         self.status.clear();
         self.proof = 0;
+        if matches!(v, View::Plan | View::Drift | View::Mosaic)
+            && !matches!(
+                self.history.last(),
+                Some(View::Plan | View::Drift | View::Mosaic)
+            )
+        {
+            self.plan = crate::planning::Plan::from_frame(self.input)
+        }
+        if v == View::Review {
+            self.page = 0
+        }
         if v == View::Keep {
             self.frozen = Some((self.input, self.measurement.clone(), self.parent.clone()))
         }
@@ -137,6 +159,12 @@ impl App {
             _ => return false,
         }
         true
+    }
+    fn adjust(&mut self, row: usize, delta: i32) {
+        let saved = self.row;
+        self.row = row;
+        self.edit(delta);
+        self.row = saved;
     }
     pub fn edit(&mut self, amount: i32) {
         let i = &mut self.input;
@@ -183,6 +211,9 @@ impl App {
             "visual" => View::Visual,
             "link" => View::Link,
             "plate" => View::Keep,
+            "choose" | "wide" => View::Plan,
+            "coast" => View::Drift,
+            "panels" => View::Mosaic,
             _ => return false,
         };
         self.reset();
@@ -202,7 +233,14 @@ impl App {
             }
             _ => (),
         }
+        if id == "coast" {
+            self.input.glass = Glass::Sigma600;
+            self.input.margin_pct = 5;
+        }
         self.open(v);
+        if id == "wide" {
+            self.plan.change_size(-1)
+        }
         true
     }
     pub fn text(&self) -> Option<&str> {
@@ -322,8 +360,61 @@ impl App {
                     }
                 }
             }
+            Plan => match k {
+                F1 | ENTER => {
+                    let g = self.plan.glass();
+                    if self.input.glass != g {
+                        self.clear_chord();
+                    }
+                    self.input.glass = g;
+                    self.home();
+                    self.row = 0;
+                    self.status = "Glass applied to Moon".into()
+                }
+                F2 | 'g' | 'G' => self.open(Drift),
+                F3 | 'm' | 'M' => self.open(Mosaic),
+                '↑' | '↓' => self.plan.change_size(if k == '↑' { -1 } else { 1 }),
+                _ if delta != 0 => self.plan.change_lens(delta),
+                _ => (),
+            },
+            Drift => match k {
+                F1 | ENTER => self.plan.change_rate(1),
+                F2 => self.plan.change_lens(1),
+                F3 => self.open(Mosaic),
+                '↑' | '↓' => self.plan.change_size(if k == '↑' { -1 } else { 1 }),
+                _ if delta != 0 => self.plan.change_rate(delta),
+                _ => (),
+            },
+            Mosaic => match k {
+                F1 | ENTER => self.plan.step(self.input, 1),
+                F2 => self.plan.change_overlap(1),
+                F3 => self.plan.change_lens(1),
+                '↑' | '↓' => self.plan.change_size(if k == '↑' { -1 } else { 1 }),
+                _ if delta != 0 => self.plan.step(self.input, delta),
+                _ => (),
+            },
+            Review => {
+                if let Some(p) = self.book.get(self.selected) {
+                    let pages = 1 + crate::display::note_pages(&p.annotation.text);
+                    if matches!(k, F1 | F2 | ENTER | '↓' | '↑') || delta != 0 {
+                        self.page = cycle(
+                            self.page,
+                            pages,
+                            if matches!(k, F2 | '↑') || delta < 0 {
+                                -1
+                            } else {
+                                1
+                            },
+                        )
+                    }
+                }
+            }
             Book => {
                 if !self.book.is_empty() {
+                    if k == F3 {
+                        self.open(Review);
+                        return None;
+                    }
                     if matches!(k, '↑' | '↓' | '←' | '→' | F2) {
                         self.selected = cycle(
                             self.selected,
@@ -352,14 +443,10 @@ impl App {
                 self.eye = cycle(self.eye, EYE.len(), if delta != 0 { delta } else { 1 })
             }
             Visual if k == F2 || k == ENTER => self.double = !self.double,
-            Compare if delta != 0 || confirm => {
-                self.row = 1;
-                self.edit(1)
-            }
+            Compare if delta != 0 || confirm => self.adjust(1, 1),
             Compare if k == F2 => self.home(),
             Solve if delta != 0 || k == F2 => {
-                self.row = 3;
-                self.edit(if delta != 0 { delta } else { 1 });
+                self.adjust(3, if delta != 0 { delta } else { 1 });
             }
             Math if k == F1 || delta != 0 || k == ENTER => self.proof ^= 1,
             Help if k == F1 => self.open(Visual),
@@ -375,6 +462,9 @@ impl App {
                 F2 | 's' => self.open(Solve),
                 F3 | 'k' => self.open(Keep),
                 F4 | 'b' => self.open(Book),
+                'p' => self.open(Plan),
+                'm' => self.open(Mosaic),
+                'g' => self.open(Drift),
                 'e' => self.open(Visual),
                 'l' => self.open(Link),
                 'c' => self.open(Compare),

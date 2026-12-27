@@ -55,6 +55,7 @@ fn main() -> ! {
     let trng = rng::Trng::new(&xns).ok();
     let mut a = App::default();
     a.blocked = true;
+    let mut disk = constellation_core::surface::Disk::default();
     let mut fg = false;
     let mut generation = 0u32;
     let mut loading = false;
@@ -140,7 +141,7 @@ fn main() -> ! {
             a.status = "Opening local book".into();
         }
         if fg {
-            app::paint(&screen, &a.scene())
+            app::paint(&screen, &a.scene(), &mut disk)
         }
     }
     drop(write);

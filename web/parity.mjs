@@ -24,6 +24,30 @@ export function check(x,csv,night){
  assert(key('→').scene.solution.diameter_px.toFixed()==='1409','right');
  assert(key('←').scene.solution.diameter_px.toFixed()==='4771','left');
  assert(send({op:'demo',id:'invalid'})===null,'demo allowlist');
+ assert(x.surface()>0&&x.surface()+8192<=x.memory.buffer.byteLength,'one-bit source');
+ assert(send({op:'layout'})===null,'export only in Tiles');
+ const demo=id=>send({op:'demo',id}).scene;
+ assert(demo('choose').detail.includes('600 mm'),'longest fit');
+ assert(key('→').scene.headline.includes('600 mm'),'lens preview');
+ assert(key('\x14').scene.solution.focal_mm===2032,'preview is reversible');
+ assert(demo('coast').detail.includes('assumed'),'synthetic rate');
+ assert(demo('panels').diagram.boxes.length===2,'two panels');
+ const second=key('→').scene;
+ assert(second.diagram.selected===1,'next panel');
+ const layout=send({op:'layout'});
+ assert(layout.source==='simulated'&&layout.panels.length===2&&Math.abs(layout.panels[0].y_px+1503.36)<.1,'pixel center');
+ assert(layout.panels[0].y_px===-layout.panels[1].y_px&&layout.panels[0].tile===1,'symmetric');
+ assert(send({op:'init'}).scene.diagram.selected===1,'export side effects');
+ assert(demo('wide').headline.startsWith('3 deg'),'wide field');
+ key('\x13');key('\x12');key('\x12');
+ const map=send({op:'layout'});
+ assert(map.angle_deg===3&&map.overlap_pct_usable===45&&map.panels[map.columns].column===map.columns,'serpentine');
+ for(const step of [1,1,1,1,-1]){
+   key(step===1?'→':'←');
+   assert(JSON.stringify(map)===JSON.stringify(send({op:'layout'})),'stable export from every selection')
+ }
+ assert(!JSON.stringify(map).includes('annotation'),'no private notes');
+
  let next=send({op:'demo',id:'link'}),trace,prior;
  for(const e of night.events){
     if(e.type==='note'){
@@ -51,7 +75,7 @@ export function check(x,csv,night){
  assert(send({op:'load',rows:[[id,draft.record.slice(0,-2)]]})===null,'corrupt');
  assert(send({op:'load',rows:[[id,draft.record],[id,draft.record]]})===null,'duplicate');
  assert(key('\x14').plate===draft.record,'book unchanged');
- return {vectors:cases.length,worst,events:night.events.length};
+ return {vectors:cases.length,worst,events:night.events.length,panels:map.panels.length};
 }
 if(typeof process!=='undefined' && process.argv[2]){
  const {readFileSync:read}=await import('node:fs');

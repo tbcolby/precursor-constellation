@@ -59,6 +59,35 @@ impl Device {
         }
         let mut result = json!({});
         match op {
+            "layout" if a.view == View::Mosaic => {
+                // Export the complete traversal starting at tile one. This path
+                // borrows no field-book contents and cannot advance the UI.
+                let mut p = a.plan.clone();
+                let i = a.input;
+                let grid = p.grid(i);
+                let mut panels = Vec::with_capacity(grid.count);
+                for _ in 0..grid.count {
+                    let g = p.grid(i);
+                    panels.push(json!({
+                        "tile": g.index + 1, "column": g.col + 1, "row": g.row + 1,
+                        "x_px": g.center_x, "y_px": g.center_y,
+                    }));
+                    p.step(i, 1);
+                }
+                panels.rotate_right(grid.index);
+                return Some(json!({
+                    "schema": "constellation.mosaic.v1", "source": "simulated",
+                    "coordinates": "Image pixels from disk center. Right +X, down +Y.",
+                    "assumptions": "Square pixels, centered disk, unrotated grid, no sky projection.",
+                    "body": i.body, "camera": i.body.profile().0, "glass": p.glass(),
+                    "focal_mm": p.glass().train().1, "subject": p.subject(i),
+                    "angle_deg": p.angle(i), "diameter_px": grid.diameter,
+                    "margin_pct_each_edge": i.margin_pct, "overlap_pct_usable": grid.overlap_pct,
+                    "columns": grid.cols, "rows": grid.rows,
+                    "usable_width_px": grid.width, "usable_height_px": grid.height,
+                    "panels": panels
+                }));
+            }
             "predict" => {
                 let i: Input = serde_json::from_value(r["input"].clone()).ok()?;
                 return Some(json!(i.predict()?));
@@ -98,6 +127,9 @@ impl Device {
                 "link" => View::Link,
                 "help" => View::Help,
                 "book" => View::Book,
+                "plan" => View::Plan,
+                "drift" => View::Drift,
+                "mosaic" => View::Mosaic,
                 "frame" => View::Frame,
                 _ => return None,
             }),
@@ -149,4 +181,10 @@ impl Device {
         result["scene"] = json!(a.scene());
         Some(result)
     }
+}
+
+/// Read-only, stable view of the same 128 by 128 nibble atlas as the handheld.
+#[no_mangle]
+pub extern "C" fn surface() -> *const u8 {
+    constellation_core::surface::SURFACE.as_ptr()
 }

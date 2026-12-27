@@ -1,11 +1,14 @@
 //! Draw to GAM's measured content area. No image decoder runs on the handheld.
+use constellation_core::surface::Disk;
 use constellation_core::{display::Scene, View};
 use gam::{menu::Point, GlyphStyle};
 use precursor_appkit::screen::Screen;
-fn diagram(screen: &Screen, v: &Scene, top: isize, height: isize) {
+fn diagram(screen: &Screen, v: &Scene, disk: &mut Disk, top: isize, height: isize) {
     let w = screen.size().x - 22;
     let s = &v.solution;
-    let scale = (w as f64 / s.width_mm).min((height - 5) as f64 / s.height_mm.max(s.diameter_mm));
+    let scale = (254.0 / s.diameter_mm)
+        .min(w as f64 / s.width_mm)
+        .min((height - 5) as f64 / s.height_mm.max(s.diameter_mm));
     let (a, b) = (
         (s.width_mm * scale * 0.5) as isize,
         (s.height_mm * scale * 0.5) as isize,
@@ -13,39 +16,57 @@ fn diagram(screen: &Screen, v: &Scene, top: isize, height: isize) {
     let (x, y) = (screen.size().x / 2, top + height / 2);
     let r = (s.diameter_mm * scale * 0.5).round() as isize;
     let box_at = |i, j| screen.frame(Point::new(x - i, y - j), Point::new(x + i, y + j), 1);
-    box_at(a, b);
-    if v.margin != 0 {
-        box_at(
-            a - a * v.margin as isize / 50,
-            b - b * v.margin as isize / 50,
-        )
-    }
     if r < 1 {
+        box_at(a, b);
         screen.text(y - 10, GlyphStyle::Small, "  <1 px   center locator +");
         return;
     }
-    // Horizontal scan lines, offset hatch and broken limbs outside the sensor.
-    let mut spans = Vec::new();
-    for dy in -r..=r {
-        let dx = libm::sqrt((r * r - dy * dy) as f64) as isize;
-        let line = |l, h| {
-            (
-                ((x + l) as i32, (y + dy) as i32),
-                ((x + h) as i32, (y + dy) as i32),
-            )
-        };
-        if dy.abs() <= b {
-            let u = dx.min(a);
-            if dy % 2 != 0 || r < 4 {
-                spans.push(line(-u, u))
-            } else {
-                let edge = dy / 6;
-                spans.push(line(-u, edge.clamp(-u, u)));
-                spans.push(line((u * 3 / 4).max(edge).min(u), u));
+    let clip = (
+        (0, top as i32),
+        ((screen.size().x - 1) as i32, (top + height) as i32),
+    );
+    let rows = disk.rows(r as u8);
+    screen.lines(
+        rows.iter().filter_map(|&[l, h, j]| {
+            let dy = j as isize - r;
+            let py = (y + dy) as i32;
+            let lo = (x + l as isize - r) as i32;
+            let hi = (x + h as isize - r) as i32;
+            (dy.abs() < b).then_some(((lo, py), (hi, py)))
+        }),
+        clip,
+        1,
+    );
+    if r > b {
+        // Only the endpoints continue outside the physical frame.
+        let mut index = 0;
+        while index < rows.len() {
+            let [lo, _, j] = rows[index];
+            while index < rows.len() && rows[index][2] == j {
+                index += 1
             }
-        } else if (dy.abs() / 4) % 2 == 0 {
-            spans.push(line(-dx, -dx + 1));
-            spans.push(line(dx - 1, dx))
+            let dy = j as isize - r;
+            if dy.abs() <= b || (dy.abs() / 4) % 2 != 0 {
+                continue;
+            }
+            let hi = rows[index - 1][1];
+            for mark in [lo, hi] {
+                let i = x + mark as isize - r;
+                screen.line(Point::new(i, y + dy), Point::new(i + 1, y + dy));
+            }
+        }
+    }
+    box_at(a, b);
+    if v.margin > 0 {
+        let ax = a - a * v.margin as isize / 50;
+        let by = b - b * v.margin as isize / 50;
+        // Inward corner ticks leave the silhouette visible.
+        for i in [-1, 1] {
+            for j in [-1, 1] {
+                let q = Point::new(x + i * ax, y + j * by);
+                screen.line(q, Point::new(q.x - 9 * i, q.y));
+                screen.line(q, Point::new(q.x, q.y - 9 * j));
+            }
         }
     }
     if let Some(p) = v.measured {
@@ -55,16 +76,8 @@ fn diagram(screen: &Screen, v: &Scene, top: isize, height: isize) {
             screen.line(Point::new(i - 3, y - b - 8), Point::new(i + 3, y - b - 8));
         }
     }
-    screen.lines(
-        spans,
-        (
-            (0, top as i32),
-            ((screen.size().x - 1) as i32, (top + height) as i32),
-        ),
-        1,
-    );
 }
-pub fn paint(screen: &Screen, v: &Scene) {
+pub fn paint(screen: &Screen, v: &Scene, disk: &mut Disk) {
     use GlyphStyle::{Bold, Regular, Small};
     screen.clear();
     let (w, h) = (screen.size().x, screen.size().y);
@@ -83,7 +96,7 @@ pub fn paint(screen: &Screen, v: &Scene) {
     if v.view == View::Frame {
         let height = (status - at - 4 * row - 12).max(0);
         if height > 40 {
-            diagram(screen, v, at, height);
+            diagram(screen, v, disk, at, height);
             at += height + 6;
         }
         for (index, name) in ["Glass", "Body", "Moon", "Margin"].iter().enumerate() {
@@ -100,7 +113,27 @@ pub fn paint(screen: &Screen, v: &Scene) {
             at += row;
         }
     } else {
-        let step = ((status - at) / v.lines.len().max(1) as isize).clamp(lh, row + 4);
+        let mut end = status;
+        if let Some(d) = &v.diagram {
+            let x = (w - 276) / 2;
+            let y = status - 152;
+            if x >= 0 && y - at >= lh * v.lines.len() as isize {
+                end = y - 4;
+                screen.circles(
+                    [(((x + 138) as i32, (y + 73) as i32), d.radius.max(1))],
+                    1,
+                    false,
+                );
+                for (i, &[l, t, r, b]) in d.boxes.iter().enumerate() {
+                    screen.frame(
+                        Point::new(x + l as isize, y + t as isize),
+                        Point::new(x + r as isize, y + b as isize),
+                        if i == d.selected { 3 } else { 1 },
+                    )
+                }
+            }
+        }
+        let step = ((end - at) / v.lines.len().max(1) as isize).clamp(lh, row + 4);
         for line in &v.lines {
             if at + lh > status {
                 break;

@@ -18,6 +18,8 @@ pub struct Scene {
     pub input: Option<String>,
     pub reference: Option<String>,
     pub measured: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub diagram: Option<crate::planning::Diagram>,
 }
 fn wrap(text: &str) -> Vec<String> {
     let mut rows = vec![];
@@ -33,22 +35,35 @@ fn wrap(text: &str) -> Vec<String> {
     rows.push(line);
     rows
 }
+pub fn note_pages(text: &str) -> usize {
+    wrap(text).len().div_ceil(9)
+}
 impl App {
     pub fn scene(&self) -> Scene {
         use View::*;
-        let plate = if self.view == Book {
+        let plate = if matches!(self.view, Book | Review) {
             self.book.get(self.selected)
         } else {
             None
         };
-        let input = plate.map(|p| p.input).unwrap_or(self.input);
+        let mut input = plate.map(|p| p.input).unwrap_or(self.input);
+        let planning = matches!(self.view, Plan | Drift | Mosaic);
+        if planning {
+            input.glass = self.plan.glass();
+        }
         let body = input.body;
         let glass = input.glass;
         let angle = input.angle_mdeg;
         let margin = input.margin_pct;
         let s = plate
             .map(|p| p.prediction.clone())
-            .or_else(|| input.predict())
+            .or_else(|| {
+                if planning {
+                    Some(self.plan.result(input))
+                } else {
+                    input.predict()
+                }
+            })
             .expect("validated working input");
         let (lens, f) = glass.train();
         let (camera, w, h, n) = body.profile();
@@ -73,8 +88,12 @@ impl App {
                 .map(|p| p.measurement.as_ref())
                 .unwrap_or(self.measurement.as_ref())
                 .map(|c| c.px),
+            diagram: None,
             solution: s,
         };
+        if planning {
+            v.measured = None;
+        }
         let s = &v.solution;
         let mut title = |t: &str, k| {
             v.title = t.to_string();
@@ -86,7 +105,7 @@ impl App {
             Frame => {
                 v.lines = vec![train, camera.into(), degrees, format!("{margin}% per edge")];
                 if v.status.is_empty() {
-                    v.status = "Arrows adjust    ? Help".into()
+                    v.status = "Arrows change   P Plan   ?".into()
                 }
             }
             Math => {
@@ -236,8 +255,144 @@ impl App {
                     .extend(lines[lines.len().saturating_sub(5)..].iter().cloned());
                 v.lines.push(format!("{} / 320 bytes", txt.len()))
             }
+            Plan => {
+                title("PLAN   /   SIM", ["Use", "Drift", "Tiles", "Back"]);
+                let cases = self.plan.solutions(input);
+                v.headline = format!("{}  {} mm", self.plan.subject(input), f);
+                v.detail = if let Some(best) = cases.iter().find(|s| s.verdict == "Fits") {
+                    format!("Best fit   {:.0} mm", best.focal_mm)
+                } else {
+                    "No single frame".into()
+                };
+                v.lines.push(format!("{camera}   {margin}% edge"));
+                for c in cases {
+                    v.lines.push(format!(
+                        "{} {:4}  {:6.1}%  {}",
+                        if c.focal_mm == s.focal_mm { ">" } else { " " },
+                        c.focal_mm as u16,
+                        c.height_pct,
+                        c.verdict
+                    ));
+                }
+                v.lines.push("Best = longest that fits".into());
+                v.lines.push("L/R glass    U/D size".into());
+                v.lines.push("Use changes Moon glass".into());
+                v.status = "F2 drift or F3 tile preview".into()
+            }
+            Drift => {
+                title("DRIFT   /   SIM", ["Speed", "Lens", "Tiles", "Back"]);
+                let b = self.plan.budget(input);
+                v.headline = match b.seconds {
+                    Some(t) => format!("{t} s to limit"),
+                    None => "Already outside".into(),
+                };
+                v.detail = format!("{:.2} px/s assumed", b.speed_px_s);
+                v.lines = vec![
+                    format!("{}  {f} mm", self.plan.subject(input)),
+                    format!("{camera}   {margin}% edge"),
+                    format!("X room   {:+.1} px", b.x_px),
+                    format!("Y room   {:+.1} px", b.y_px),
+                    "From center, tighter axis.".into(),
+                    "Assumes straight drift.".into(),
+                    "Ignores field rotation.".into(),
+                    "Framing only. This is not".into(),
+                    "an exposure estimate.".into(),
+                ];
+                v.status = "L/R speed   U/D size".into()
+            }
+            Mosaic => {
+                let g = self.plan.grid(input);
+                title("TILES   /   SIM", ["Next", "Lap", "Lens", "Back"]);
+                v.headline = format!(
+                    "{} x {}    Tile {}/{}",
+                    g.cols,
+                    g.rows,
+                    g.index + 1,
+                    g.count
+                );
+                v.detail = format!("{}   {f} mm", self.plan.subject(input));
+                v.lines = vec![
+                    format!("{camera}   {margin}% edge"),
+                    format!("{}% usable overlap", g.overlap_pct),
+                    format!("Center X {:+.0}  Y {:+.0}", g.center_x, g.center_y),
+                    "Pixels from disk center".into(),
+                    "Right +X   Down +Y".into(),
+                    "Square pixels assumed".into(),
+                ];
+                v.diagram = Some(g.diagram());
+                v.status = "L/R tiles   F2 overlap".into();
+            }
+            Review => {
+                title("READ   /   SIM", ["Next", "Prev", "", "Back"]);
+                if let Some(p) = plate {
+                    let pages = note_pages(&p.annotation.text);
+                    let page = self.page.min(pages);
+                    v.headline = format!("#{}   {}/{}", p.short(), page + 1, pages + 1);
+                    if page == 0 {
+                        v.detail = "Frame history".into();
+                        v.lines = vec![
+                            format!("{}   {} mm", p.camera, f),
+                            format!("{}   {margin}% edge", degrees),
+                            format!("{:.1} px   {}", s.diameter_px, s.verdict),
+                        ];
+                        if let Some(id) = &p.parent {
+                            v.lines.push(format!("Parent #{}", &id[..8]));
+                            if let Some(q) = self.book.iter().find(|q| &q.id == id) {
+                                v.lines.extend([
+                                    format!(
+                                        "Disk {:+.1} px",
+                                        s.diameter_px - q.prediction.diameter_px
+                                    ),
+                                    format!(
+                                        "Height {:+.2} points",
+                                        s.height_pct - q.prediction.height_pct
+                                    ),
+                                    format!("Glass {:+.0} mm", s.focal_mm - q.prediction.focal_mm),
+                                    format!(
+                                        "Angle {:+} mdeg",
+                                        i32::from(input.angle_mdeg) - i32::from(q.input.angle_mdeg)
+                                    ),
+                                ]);
+                                if q.input.body != body {
+                                    v.lines.push("Different sensor pitches".into())
+                                }
+                            } else {
+                                v.lines.push("Parent unavailable".into())
+                            }
+                        } else {
+                            v.lines.push("Original frame".into())
+                        }
+                        if let Some(c) = &p.measurement {
+                            v.lines
+                                .push(format!("Chord {} px  {:+.2}%", c.px, c.residual_pct))
+                        }
+                    } else {
+                        v.detail = format!("Note   {page}/{pages}");
+                        v.lines = if p.annotation.text.is_empty() {
+                            vec!["No note".into()]
+                        } else {
+                            wrap(&p.annotation.text)
+                                .into_iter()
+                                .skip((page - 1) * 9)
+                                .take(9)
+                                .collect()
+                        }
+                    }
+                    v.status = "F1 next page   F2 previous".into()
+                } else {
+                    v.headline = "Record unavailable".into();
+                    v.detail = "F4 returns to Book".into()
+                }
+            }
             Book => {
-                title("BOOK   /   SIM", ["Open", "Next", "", "Back"]);
+                title(
+                    "BOOK   /   SIM",
+                    if plate.is_some() {
+                        ["Open", "Next", "Read", "Back"]
+                    } else {
+                        ["", "", "", "Back"]
+                    },
+                );
                 if let Some(p) = plate {
                     v.headline =
                         format!("#{}  {}/{}", p.short(), self.selected + 1, self.book.len());
@@ -285,6 +440,7 @@ impl App {
                     "C compare   T test",
                     "E eyepieces   L link",
                     "K keep   B book",
+                    "P plan   G drift   M tiles",
                     "R reset working frame",
                     "Backspace   back / leave",
                     "F4 cancels text entry",
