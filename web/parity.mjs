@@ -1,0 +1,61 @@
+// Exercise the shipped binary through the same ABI in Node and Chromium.
+export function check(x,csv,night){
+ const send=req=>{
+    const data=new TextEncoder().encode(JSON.stringify(req));
+    const ptr=x.input();new Uint8Array(x.memory.buffer,ptr,data.length).set(data);
+    const n=x.call(data.length),addr=x.out();
+    return JSON.parse(new TextDecoder().decode(new Uint8Array(x.memory.buffer,addr,n)))
+ };
+ const assert=(cond,msg)=>{if(!cond)throw Error(msg)};
+ const cases=csv.trim().split(/\r?\n/).slice(1);
+ let worst=0;
+ for(const line of cases){
+   const c=line.split(','),[b,g,f,w,h,n,angle_mdeg,margin_pct,...expected]=c.map(Number);
+   const input={body:['Canon2000D','SonyPreview'][b],glass:['Se8','Sigma600','Sigma150','Ef300','Efs55','Efs18'][g],angle_mdeg,margin_pct};
+   const s=send({op:'predict',input});
+   assert(s.width_mm===w&&s.height_mm===h&&s.focal_mm===f&&s.width_px===n&&s.verdict===c[15],line);
+   for(const [j,key] of ['diameter_mm','diameter_px','height_pct','limit_mm','field_x_deg','field_y_deg','scale_arcsec_px'].entries()){
+     const error=Math.abs(s[key]-expected[j])/Math.max(1,Math.abs(expected[j]));
+     assert(error<=1e-9,line);worst=Math.max(worst,error)
+   }
+ }
+ assert(cases.length===1020,'vector count');
+ const key=k=>send({op:'key',key:k});
+ assert(key('→').scene.solution.diameter_px.toFixed()==='1409','right');
+ assert(key('←').scene.solution.diameter_px.toFixed()==='4771','left');
+ assert(send({op:'demo',id:'invalid'})===null,'demo allowlist');
+ let next=send({op:'demo',id:'link'}),trace,prior;
+ for(const e of night.events){
+    if(e.type==='note'){
+      key('\x12');send({op:'text',text:e.text});next=key('\r')
+    }else if(e.type==='cut')next=key('\x11');
+    else if(e.type==='snapshot'&&e.id==='d'&&prior!==e.id||e.type==='receipt')next=key('\x13');
+    else if(prior===e.id)next=send({op:'load',rows:[],night:trace});
+    if(next.record){
+      trace=next.record;assert(next.id==='night','rehearsal only');
+      next=send({op:'commit'});
+      if(['cut','note'].includes(e.type))next=send({op:'load',rows:[],night:trace});
+    }
+    const n=next.night,ids=mask=>Array.from({length:12},(_,i)=>i+1).filter(i=>mask&(1<<(i-1))).map(i=>'sim-'+String(i).padStart(2,'0'));
+    const counts=[ids(n.captured).length,ids(n.verified).length,Number(!!n.note),n.stale];
+    assert(JSON.stringify(counts)===JSON.stringify(e.expect),'event '+e.id);
+    if(e.pending)assert(JSON.stringify(ids(n.captured&~n.verified))===JSON.stringify(e.pending),'pending');
+    if(e.captured)assert(JSON.stringify(ids(n.captured))===JSON.stringify(e.captured),'snapshot');
+    prior=e.id
+ }
+ send({op:'demo',id:'plate'});send({op:'text',text:'<a> "literal" 🌙'});
+ const id='1234567890abcdef01234567',draft=send({op:'key',key:'\r',id,time:42});
+ assert(draft.record&&key('\r')===null,'held save');
+ send({op:'commit'});
+ assert(send({op:'load',rows:[[id,draft.record]]})!==null,'valid plate');
+ assert(send({op:'load',rows:[[id,draft.record.slice(0,-2)]]})===null,'corrupt');
+ assert(send({op:'load',rows:[[id,draft.record],[id,draft.record]]})===null,'duplicate');
+ assert(key('\x14').plate===draft.record,'book unchanged');
+ return {vectors:cases.length,worst,events:night.events.length};
+}
+if(typeof process!=='undefined' && process.argv[2]){
+ const {readFileSync:read}=await import('node:fs');
+ const {instance}=await WebAssembly.instantiate(read(process.argv[2]));
+ const get=name=>read(new URL('../core/tests/'+name,import.meta.url),'utf8');
+ console.log(check(instance.exports,get('optics.csv'),JSON.parse(get('night.json'))));
+}
