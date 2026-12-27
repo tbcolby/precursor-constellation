@@ -121,7 +121,46 @@ impl Grid {
 
     /// Fraction of a centered disk uncovered when this panel alone disappears.
     pub fn loss(&self) -> f64 {
+        Self::fraction(self.unique_bounds())
+    }
+
+    // Only the uniquely supplied rectangle can lose coverage. Keeping X fixed
+    // reduces the uncovered part to one horizontal strip of that rectangle.
+    fn shifted_bounds(&self, dy: i32) -> [f64; 4] {
         let [l, t, r, b] = self.unique_bounds();
+        let edge = |sign: f64| {
+            2. * (self.center_y + f64::from(dy) + sign * self.height / 2.) / self.diameter
+        };
+        if dy >= 0 {
+            [l, t, r, edge(-1.).clamp(t, b)]
+        } else {
+            [l, edge(1.).clamp(t, b), r, b]
+        }
+    }
+
+    pub fn shifted_loss(&self, dy: i32) -> f64 {
+        Self::fraction(self.shifted_bounds(dy))
+    }
+
+    /// First whole-pixel Y translations that leave a positive area uncovered.
+    /// For contact alone the disk is still covered. None means redundant.
+    pub fn gap_limits(&self) -> Option<(i32, i32)> {
+        let [l, t, r, b] = self.unique_bounds();
+        let x = l.max(0.).max(-r);
+        let half = libm::sqrt(1. - x * x);
+        let y0 = t.max(-half);
+        let y1 = b.min(half);
+        if y1 <= y0 || l >= r {
+            return None;
+        }
+        let up = self.center_y + self.height / 2. - y1 * self.diameter / 2.;
+        let down = y0 * self.diameter / 2. - self.center_y + self.height / 2.;
+        // Remove noise from normalizing an exact integer pixel contact.
+        let first = |v: f64| libm::floor(v.max(0.) + 1e-9) as i32 + 1;
+        Some((-first(up), first(down)))
+    }
+
+    fn fraction([l, t, r, b]: [f64; 4]) -> f64 {
         let x = l.max(0.).max(-r);
         let y = t.max(0.).max(-b);
         if x * x + y * y >= 1. || r <= l || b <= t {
@@ -148,7 +187,15 @@ impl Grid {
 
     /// Only hatch full three-pixel stripes. Tiny gaps can be subpixel.
     pub fn shade_loss(&self, d: &mut Diagram) {
-        let [l, t, r, b] = self.unique_bounds();
+        Self::hatch(self.unique_bounds(), d);
+    }
+    pub fn shade_shift(&self, dy: i32, d: &mut Diagram) {
+        Self::hatch(self.shifted_bounds(dy), d);
+    }
+    fn hatch([l, t, r, b]: [f64; 4], d: &mut Diagram) {
+        if t >= b || l >= r {
+            return;
+        }
         let radius = d.radius as f64;
         if radius < 1. {
             return;

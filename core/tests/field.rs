@@ -254,3 +254,99 @@ fn missing_panel_is_a_reversible_preview() {
     assert!(a.demo("loss") && a.missing);
     assert!(a.demo("panels") && !a.missing);
 }
+
+#[test]
+fn displaced_panel_matches_union_and_first_gap() {
+    let mut tested = 0usize;
+    for body in BODIES {
+        let i = Input {
+            body,
+            ..Input::default()
+        };
+        let mut p = Plan::from_frame(i);
+        for _ in 0..9 {
+            for _ in 0..4 {
+                let mut panels = Vec::new();
+                for _ in 0..p.grid(i).count {
+                    panels.push(p.grid(i));
+                    p.step(i, 1);
+                }
+                for g in &panels {
+                    tested += 1;
+                    assert_eq!(g.shifted_loss(0), 0.);
+                    for dy in [-12000, 12000] {
+                        assert!((g.shifted_loss(dy) - g.loss()).abs() < 1e-12);
+                    }
+                    if let Some((up, down)) = g.gap_limits() {
+                        assert!(up < 0 && down > 0);
+                        for edge in [up, down] {
+                            assert!(g.shifted_loss(edge) > 0., "{edge} {g:?}");
+                            assert!(g.shifted_loss(edge - edge.signum()) < 1e-12, "{edge} {g:?}");
+                        }
+                        let mirror = panels
+                            .iter()
+                            .find(|m| m.col == g.col && m.row + g.row + 1 == g.rows)
+                            .unwrap();
+                        assert_eq!(mirror.gap_limits(), Some((-down, -up)));
+                    } else {
+                        assert_eq!(g.loss(), 0.)
+                    }
+                }
+                for (idx, dy) in [(0, 1300), (panels.len() / 2, -2400)] {
+                    let moved = &panels[idx];
+                    let (mut total, mut missing) = (0, 0);
+                    for y in -80..80 {
+                        for x in -80..80 {
+                            let (x, y) = (x as f64 + 0.5, y as f64 + 0.5);
+                            if x * x + y * y > 6400. {
+                                continue;
+                            }
+                            let (u, v) = (x * moved.diameter / 160., y * moved.diameter / 160.);
+                            total += 1;
+                            if !panels.iter().any(|g| {
+                                (u - g.center_x).abs() <= g.width / 2.
+                                    && (v
+                                        - g.center_y
+                                        - if g.index == idx { dy as f64 } else { 0. })
+                                    .abs()
+                                        <= g.height / 2.
+                            }) {
+                                missing += 1;
+                            }
+                        }
+                    }
+                    assert!((moved.shifted_loss(dy) - missing as f64 / total as f64).abs() < 0.008);
+                }
+                p.change_overlap(1);
+            }
+            p.change_size(1);
+        }
+    }
+    println!("{tested} placements, 144 independent rasterizations");
+}
+#[test]
+fn vertical_shift_has_no_side_effects() {
+    let mut a = App::default();
+    assert!(a.demo("panels"));
+    let frame = a.scene().headline;
+    hit(&mut a, 'y');
+    assert_eq!(a.offset_y, Some(0));
+    hit(&mut a, F3);
+    assert_eq!(a.offset_y, Some(1123));
+    hit(&mut a, F3);
+    assert_eq!(a.offset_y, Some(-1003));
+    hit(&mut a, '→');
+    assert!(a.scene().headline.starts_with("0.00%"));
+    hit(&mut a, '↑');
+    assert!(!a.scene().diagram.unwrap().hatch.is_empty());
+    hit(&mut a, F4);
+    assert_eq!(frame, a.scene().headline);
+    hit(&mut a, 'Y');
+    hit(&mut a, F2);
+    hit(&mut a, F1);
+    assert_eq!(a.plan.grid(a.input).overlap_pct, 35);
+    hit(&mut a, ENTER);
+    assert_eq!(frame, a.scene().headline);
+    assert_eq!(a.plan.grid(a.input).overlap_pct, 25);
+    assert!(a.book.is_empty() && a.offset_y.is_none());
+}

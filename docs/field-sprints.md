@@ -33,10 +33,24 @@ Use an independent area estimate for off-axis panels, verify symmetry, one-panel
 
 In the Canon two-panel scenario, changing usable overlap from 25% to 35% reduced the area lost with one missing exposure from 36.73% to 31.55%. Both renderers show the same reversal. The price of more overlap can be an extra row on a larger subject. A test independently rasterized 510 single-panel removals. The initial two-panel chart and its exported coordinates stayed unchanged when a preview was canceled. See [the field report](field-report.md) for sizes, performance and limits.
 
-### 13 · How much can the framing be wrong? · Planned
+### 13 · How much can the framing be wrong?
 
 Add a placement tolerance rehearsal to the existing simulator. Keep the planned grid as an immutable reference. Let the operator displace one tile in signed image pixels. Show the first visible gap, loss of edge margin and overlap with the next panel. Begin with a pure translation along one axis. Make the unsupported rotation assumption obvious. Offer two alternatives when the first gap appears, an extra panel or additional overlap. Compare the original and revised count and area on one screen. No model of mount motion, calibration or guiding.
 
-### 14 · Check the limits · Planned
+### 14 · Check the limits
 
 Test exact contact, a one-pixel gap, mirror symmetry, a lost corner that misses the disk, offsets larger than one tile, and return to the untouched reference. Compare against independent union rasterization. Validate readable one-bit hatching at maximum density and make subpixel uncertainty explicit. Check the unchanged v1 file, old links, memory bounds, cold and warm drawing costs and all existing vectors. Review before selecting the next two sprints. Do not branch into other photography features without separate review.
+
+## Review after 13 and 14
+
+The placement test now holds the original layout aside. Y in Tiles previews a vertical shift. F3 jumps to each first whole-pixel gap. F1 changes the tested panel. F2 compares a different overlap, starting at tile one. Undo restores the original panel, overlap and layout. In the first Canon panel the upper and lower limits differ because one edge is outside the disk and the other overlaps a neighbor. The 723 placements included first contact, reflection, redundant corners and shifts far beyond the sensor. An independent image union covered 144 displaced cases. Old and new web fixtures passed. No intermediate publication.
+
+The original proposal suggested adding a row independently. Instead, the preview reports the revised count for the next overlap. Selecting it derives the rows needed for full centered coverage. The test cannot set an arbitrary row count or rotate a panel. Keeping one unambiguous grid rule makes the tolerance result reproducible.
+
+### 15 · A sectioned field guide
+
+Give the existing companion one address per activity, with different backgrounds and examples for framing, mosaics, the field book and lost links. Keep the instrument mounted while browsing. Keep all fifteen examples in a complete index. Offer manual previous and next navigation and a direct route for a chosen activity. Give the shifted panel its own touch controls. Keep future private tools off the public shelf.
+
+### 16 · Consistency and release
+
+Check direct links, keyboard isolation, back and forward, draft survival, retries, reduced motion, mobile reflow, all scenarios and file boundaries. Keep shelf behavior intact outside the companion. Compare the delivered assets after publication. Pause to review, then specify the next pair. Portal releases follow the fourth sprint in each group. Every second sprint receives a review. Every sixth receives a performance and capability review.

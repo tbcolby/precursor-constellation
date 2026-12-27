@@ -59,7 +59,7 @@ impl Device {
         }
         let mut result = json!({});
         match op {
-            "layout" if a.view == View::Mosaic && !a.missing => {
+            "layout" if a.view == View::Mosaic && !a.missing && a.offset_y.is_none() => {
                 // Export the complete traversal starting at tile one. This path
                 // borrows no field-book contents and cannot advance the UI.
                 let mut p = a.plan.clone();
@@ -180,6 +180,7 @@ impl Device {
         }
         if a.view == View::Mosaic {
             result["missing"] = json!(a.missing);
+            result["offset_y"] = json!(a.offset_y);
         }
         result["scene"] = json!(a.scene());
         Some(result)

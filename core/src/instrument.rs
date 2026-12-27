@@ -31,6 +31,8 @@ pub struct App {
     pub plan: crate::planning::Plan,
     pub page: usize,
     pub missing: bool,
+    pub offset_y: Option<i32>,
+    reference_grid: Option<crate::planning::Plan>,
     pub view: View,
     pub row: usize,
     pub draft: String,
@@ -104,8 +106,19 @@ impl App {
             Effect::Leave => (),
         }
     }
+    fn begin_shift(&mut self) {
+        self.reference_grid = Some(self.plan.clone());
+        self.offset_y = Some(0);
+    }
+    fn finish_shift(&mut self) {
+        if let Some(original) = self.reference_grid.take() {
+            self.plan = original;
+        }
+        self.offset_y = None;
+    }
     fn home(&mut self) {
         self.missing = false;
+        self.finish_shift();
         self.view = View::Frame;
         self.history.clear();
     }
@@ -121,6 +134,7 @@ impl App {
             self.history.remove(0);
         }
         self.missing = false;
+        self.finish_shift();
         self.history.push(self.view);
         self.view = v;
         self.status.clear();
@@ -216,7 +230,7 @@ impl App {
             "plate" => View::Keep,
             "choose" | "wide" => View::Plan,
             "coast" => View::Drift,
-            "panels" | "loss" => View::Mosaic,
+            "panels" | "loss" | "offset" => View::Mosaic,
             _ => return false,
         };
         self.reset();
@@ -242,6 +256,10 @@ impl App {
         }
         self.open(v);
         self.missing = id == "loss";
+        if id == "offset" {
+            self.begin_shift();
+        }
+
         if id == "wide" {
             self.plan.change_size(-1)
         }
@@ -261,6 +279,10 @@ impl App {
             return None;
         }
         self.status.clear();
+        if self.view == Mosaic && self.offset_y.is_some() && matches!(k, BACK | F4) {
+            self.finish_shift();
+            return None;
+        }
         if self.view == Mosaic && self.missing && matches!(k, BACK | F4) {
             self.missing = false;
             return None;
@@ -393,7 +415,37 @@ impl App {
                 _ if delta != 0 => self.plan.change_rate(delta),
                 _ => (),
             },
+            Mosaic if self.offset_y.is_some() => {
+                let y = self.offset_y.unwrap_or_default();
+                self.offset_y = match k {
+                    ENTER | 'y' | 'Y' => {
+                        self.finish_shift();
+                        None
+                    }
+                    F1 => {
+                        self.plan.step(self.input, 1);
+                        Some(y)
+                    }
+                    F2 => {
+                        self.plan.change_overlap(1);
+                        Some(y)
+                    }
+                    F3 => self
+                        .plan
+                        .grid(self.input)
+                        .gap_limits()
+                        .map(|(up, down)| if y > 0 { up } else { down })
+                        .or(Some(0)),
+                    '↑' => Some((y - 100).max(-12000)),
+                    '↓' => Some((y + 100).min(12000)),
+                    _ => Some((y + delta).clamp(-12000, 12000)),
+                }
+            }
             Mosaic => match k {
+                'y' | 'Y' => {
+                    self.missing = false;
+                    self.begin_shift();
+                }
                 ENTER | 'x' | 'X' => self.missing = !self.missing,
                 F1 => self.plan.step(self.input, 1),
                 F2 => self.plan.change_overlap(1),

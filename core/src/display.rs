@@ -320,8 +320,42 @@ impl App {
                     "Square pixels assumed".into(),
                 ];
                 let mut diagram = g.diagram();
-                v.status = "Enter lose tile   F2 overlap".into();
-                if self.missing {
+                v.status = "Enter lose   Y shift   F2 lap".into();
+                if let Some(dy) = self.offset_y {
+                    title("SHIFT TILE   /   SIM", ["Next", "Lap", "Edge", "Undo"]);
+                    let loss = g.shifted_loss(dy) * 100.;
+                    v.headline = if loss > 0. && loss < 0.005 {
+                        "<0.01% gap".into()
+                    } else if loss < 100. && loss > 99.995 {
+                        ">99.99% gap".into()
+                    } else {
+                        format!("{loss:.2}% gap")
+                    };
+                    v.detail = format!("Tile {}/{}   Y {:+} px", g.index + 1, g.count, dy);
+                    let mut next = self.plan.clone();
+                    next.change_overlap(1);
+                    let alt = next.grid(input);
+                    if loss > 0. {
+                        g.shade_shift(dy, &mut diagram);
+                    }
+                    v.lines = vec![
+                        format!("{} mm   {}% overlap", f, g.overlap_pct),
+                        match g.gap_limits() {
+                            Some((up, down)) => format!("Gap at {up} / +{down} px"),
+                            None => "No unique disk area".into(),
+                        },
+                        "L/R 1 px   U/D 100 px".into(),
+                        "Down +Y   F3 first gap".into(),
+                        format!("F2 {}%   {} tiles", alt.overlap_pct, alt.count),
+                        if loss > 0. && diagram.hatch.is_empty() {
+                            "Gap below display scale"
+                        } else {
+                            "Grid shows original plan"
+                        }
+                        .into(),
+                    ];
+                    v.status = "Disk area   F4 undo shift".into()
+                } else if self.missing {
                     title("ONE TILE LOST   /   SIM", ["Next", "Lap", "Lens", "Undo"]);
                     let loss = g.loss() * 100.;
                     let amount = if loss > 0. && loss < 0.005 {
