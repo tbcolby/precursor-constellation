@@ -130,6 +130,7 @@ impl Device {
                 "plan" => View::Plan,
                 "drift" => View::Drift,
                 "mosaic" => View::Mosaic,
+                "lab" => View::Lab,
                 "frame" => View::Frame,
                 _ => return None,
             }),

@@ -37,7 +37,7 @@ impl Default for Plan {
         }
     }
 }
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Clone)]
 pub struct Grid {
     pub cols: usize,
     pub rows: usize,
@@ -55,6 +55,20 @@ pub struct Grid {
     pub diameter: f64,
 }
 impl Grid {
+    pub fn at(&self, index: usize) -> Self {
+        let mut g = self.clone();
+        g.index = index % self.count;
+        g.row = g.index / self.cols;
+        let x = g.index % self.cols;
+        g.col = if g.row.is_multiple_of(2) {
+            x
+        } else {
+            g.cols - 1 - x
+        };
+        g.center_x = (g.col as f64 - (self.cols - 1) as f64 / 2.) * self.step_x;
+        g.center_y = (g.row as f64 - (self.rows - 1) as f64 / 2.) * self.step_y;
+        g
+    }
     // Unrotated, square-pixel approximation. Dimensions refer to the usable
     // part of each tile. Coordinates are on the image plane, never RA/Dec.
     fn new(s: &Solution, margin: u8, overlap: u8, tile: usize) -> Self {

@@ -2,7 +2,9 @@
 
 **What this is** · Offline Moon framing, simulated mosaics, missing-panel coverage, a local field book and a synthetic observation recovery exercise for Xous and the browser.
 
-**Current version** · [tbcolby/precursor-constellation on main](https://github.com/tbcolby/precursor-constellation/tree/main), 27 December 2026. Implementation through `c12dab2`. The published commit is available with `git rev-parse HEAD`.
+**Current version** · [tbcolby/precursor-constellation on main](https://github.com/tbcolby/precursor-constellation/tree/main), 27 December 2026. Sprint 16 baseline at `c12dab2`. Later changes are in the round log. The published commit is available with `git rev-parse HEAD`.
+
+**Field lab** · [Round log](docs/twelve-rounds.md). J opens the lab. Review in pairs, verify the portal every fourth sprint and measure every sixth.
 
 **Start here** · [README](README.md), then [the placement test](docs/shift.md) and [the next sprint pair](docs/field-sprints.md).
 

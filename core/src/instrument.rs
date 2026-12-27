@@ -18,6 +18,7 @@ pub enum View {
     Drift,
     Mosaic,
     Review,
+    Lab,
 }
 #[derive(Clone, Debug, PartialEq)]
 pub enum Effect {
@@ -28,6 +29,7 @@ pub enum Effect {
 #[derive(Clone, Default)]
 pub struct App {
     pub input: Input,
+    pub lab: crate::lab::Lab,
     pub plan: crate::planning::Plan,
     pub page: usize,
     pub missing: bool,
@@ -135,6 +137,14 @@ impl App {
         }
         self.missing = false;
         self.finish_shift();
+        if v == View::Lab {
+            let active = if matches!(self.view, View::Plan | View::Mosaic | View::Drift) {
+                self.plan.clone()
+            } else {
+                crate::planning::Plan::from_frame(self.input)
+            };
+            self.lab = crate::lab::Lab::start(self.input, active);
+        }
         self.history.push(self.view);
         self.view = v;
         self.status.clear();
@@ -230,6 +240,7 @@ impl App {
             "plate" => View::Keep,
             "choose" | "wide" => View::Plan,
             "coast" => View::Drift,
+            "duel" | "risk" => View::Lab,
             "panels" | "loss" | "offset" => View::Mosaic,
             _ => return false,
         };
@@ -256,6 +267,9 @@ impl App {
         }
         self.open(v);
         self.missing = id == "loss";
+        if id == "risk" {
+            self.lab.page = 1;
+        }
         if id == "offset" {
             self.begin_shift();
         }
@@ -309,6 +323,14 @@ impl App {
                 }
                 return None;
             }
+        }
+        if self.view == Lab {
+            self.lab.key(k);
+            return None;
+        }
+        if matches!(self.view, Frame | Plan | Drift | Mosaic) && matches!(k, 'j' | 'J') {
+            self.open(Lab);
+            return None;
         }
         let delta = match k {
             '←' | '[' => -1,

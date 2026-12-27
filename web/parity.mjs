@@ -61,6 +61,9 @@ export function check(x,csv,night){
  assert(key('↑').scene.diagram.hatch.length>0,'shifted');
  key('\x12');key('\x11');key('\x14');
  assert(unchanged===JSON.stringify(send({op:'layout'})),'restored original plan');
+ const pair=demo('duel');assert(pair.view==='Lab'&&pair.lines.some(t=>t.includes('36.73')&&t.includes('31.55')),'two plans');
+ assert(key('↓').scene.diagram.hatch.length>0,'risk map');assert(key('↑').scene.headline===pair.headline,'back from risk');
+ assert(key('\x14').scene.view==='Frame','return to frame');
  let next=send({op:'demo',id:'link'}),trace,prior;
  for(const e of night.events){
     if(e.type==='note'){

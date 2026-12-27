@@ -105,7 +105,7 @@ impl App {
             Frame => {
                 v.lines = vec![train, camera.into(), degrees, format!("{margin}% per edge")];
                 if v.status.is_empty() {
-                    v.status = "Arrows change   P Plan   ?".into()
+                    v.status = "P Plan  J Lab  ? Keys".into()
                 }
             }
             Math => {
@@ -254,6 +254,12 @@ impl App {
                 v.lines
                     .extend(lines[lines.len().saturating_sub(5)..].iter().cloned());
                 v.lines.push(format!("{} / 320 bytes", txt.len()))
+            }
+            Lab => {
+                v.measured = None;
+                v.solution = self.lab.candidate().result(self.lab.frame());
+                v.glass = self.lab.candidate().glass();
+                self.lab.present(&mut v)
             }
             Plan => {
                 title("PLAN   /   SIM", ["Use", "Drift", "Tiles", "Back"]);
