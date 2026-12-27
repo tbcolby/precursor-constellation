@@ -47,6 +47,7 @@ pub struct Lab {
     pub(crate) a: Audit,
     pub(crate) b: Audit,
     pub(crate) page: usize,
+    pub coverage: crate::coverage::Coverage,
 }
 impl Lab {
     pub fn start(input: Input, pin: Plan) -> Self {
@@ -59,6 +60,7 @@ impl Lab {
             pin,
             trial,
             page: 0,
+            coverage: Default::default(),
             a,
             b,
         }
@@ -76,11 +78,28 @@ impl Lab {
         self.input
     }
     fn changed(&mut self) {
+        self.coverage = Default::default();
         self.b = Audit::run(self.input, &self.trial)
     }
     pub fn key(&mut self, k: char) {
         if matches!(k, '↓' | '↑') {
-            self.page = (self.page + 1) % 2;
+            let step = if k == '↓' { 1 } else { 2 };
+            self.page = (self.page + step) % 3;
+            if self.page == 2 && self.coverage.bytes() == 0 {
+                self.coverage = crate::coverage::Coverage::new(&self.trial.grid(self.input))
+            }
+            return;
+        }
+        if self.page == 2 {
+            let x = &mut self.coverage;
+            match k {
+                F1 | ENTER => x.toggle(),
+                F2 => x.clear(),
+                F3 => x.recover(),
+                '←' => x.step(-1),
+                '→' => x.step(1),
+                _ => {}
+            }
             return;
         }
         match k {
@@ -97,6 +116,7 @@ impl Lab {
                 self.changed()
             }
             F3 | ENTER => {
+                self.coverage = Default::default();
                 std::mem::swap(&mut self.a, &mut self.b);
                 std::mem::swap(&mut self.pin, &mut self.trial);
             }
@@ -105,6 +125,38 @@ impl Lab {
     }
     pub fn present(&self, v: &mut Scene) {
         let (a, b) = self.pair();
+        if self.page == 2 {
+            let x = &self.coverage;
+            let grid = self.trial.grid(self.input).at(x.cursor);
+            let mut d = grid.diagram();
+            let gap = x.gap(Some(&mut d)) * 100.;
+            v.title = "OUTAGES   /   SIM".into();
+            v.headline = format!("{gap:.2}% missing");
+            v.detail = format!(
+                "B  tile {}/{}  {}",
+                grid.index + 1,
+                grid.count,
+                if x.is_out() { "out" } else { "in" }
+            );
+            v.lines = vec![
+                format!("{} missing of {}", x.missing().count(), grid.count),
+                "L/R choose tile".into(),
+                "F1 toggle   F2 clear".into(),
+                "Hatch = uncovered".into(),
+                match x.best() {
+                    Some((i, gain)) if gain > 0. => {
+                        format!("F3 tile {}  +{:.2}%", i + 1, 100. * gain)
+                    }
+                    Some((i, _)) => format!("F3 tile {}  no gap", i + 1),
+                    None => "All panels present".into(),
+                },
+                "Gain in disk area".into(),
+            ];
+            v.keys = ["Toggle", "Clear", "Recover", "Back"];
+            v.diagram = Some(d);
+            v.status = "U/D views   B only".into();
+            return;
+        }
         if self.page == 1 {
             let g = self.trial.grid(self.input).at(b.worst_tile - 1);
             v.title = "RISK   /   SIM".into();
@@ -122,7 +174,7 @@ impl Lab {
             g.shade_loss(&mut d);
             v.diagram = Some(d);
             v.keys = ["Lap B", "Lens B", "Swap", "Back"];
-            v.status = "Up/down   compare plans".into();
+            v.status = "Up plans   Down outages".into();
             return;
         }
         v.title = "PLANS   /   SIM".into();

@@ -64,6 +64,11 @@ export function check(x,csv,night){
  const pair=demo('duel');assert(pair.view==='Lab'&&pair.lines.some(t=>t.includes('36.73')&&t.includes('31.55')),'two plans');
  assert(key('↓').scene.diagram.hatch.length>0,'risk map');assert(key('↑').scene.headline===pair.headline,'back from risk');
  assert(key('\x14').scene.view==='Frame','return to frame');
+ assert(demo('outages').headline.includes('31.55'),'outage');
+ key('→');assert(key('\x11').scene.headline.startsWith('100.00%'),'both');
+ assert(key('\x13').scene.headline.includes('31.55'),'restored one');
+ assert(demo('repair').lines[0].includes('8 missing'),'repair');
+ assert(key('\x13').scene.lines[0].includes('7 missing'),'priority');
  let next=send({op:'demo',id:'link'}),trace,prior;
  for(const e of night.events){
     if(e.type==='note'){

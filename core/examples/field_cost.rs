@@ -12,6 +12,21 @@ fn main() {
             p.change_overlap(1);
             p.change_overlap(1);
         }
+        let grid = p.grid(i);
+        let mut c = constellation_core::coverage::Coverage::new(&grid);
+        for j in (0..grid.count).step_by(2) {
+            c.select(j);
+            c.toggle();
+        }
+        let start = Instant::now();
+        for _ in 0..1000 {
+            black_box(c.best());
+        }
+        println!(
+            "{}B cached cells+flags, 1000 recovery rankings {:?}",
+            c.bytes(),
+            start.elapsed()
+        );
         let start = Instant::now();
         for _ in 0..1000 {
             black_box(Audit::run(i, &p));

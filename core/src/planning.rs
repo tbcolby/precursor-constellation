@@ -174,7 +174,7 @@ impl Grid {
         Some((-first(up), first(down)))
     }
 
-    fn fraction([l, t, r, b]: [f64; 4]) -> f64 {
+    pub(crate) fn fraction([l, t, r, b]: [f64; 4]) -> f64 {
         let x = l.max(0.).max(-r);
         let y = t.max(0.).max(-b);
         if x * x + y * y >= 1. || r <= l || b <= t {
@@ -206,7 +206,7 @@ impl Grid {
     pub fn shade_shift(&self, dy: i32, d: &mut Diagram) {
         Self::hatch(self.shifted_bounds(dy), d);
     }
-    fn hatch([l, t, r, b]: [f64; 4], d: &mut Diagram) {
+    pub(crate) fn hatch([l, t, r, b]: [f64; 4], d: &mut Diagram) {
         if t >= b || l >= r {
             return;
         }

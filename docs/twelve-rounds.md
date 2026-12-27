@@ -32,3 +32,15 @@ Next show the worst panel, its actual missing region and how much of the disk ha
 The initial two-panel comparison changes the worst loss from 36.73% to 31.55%. That leaves 36.90% of the second design covered at least twice. Each point supplied by exactly one panel belongs to precisely one exclusive region. Subtracting the sum of exclusive areas from the disk gives the repeated fraction. These percentages are about area, never light or signal strength. The browser exercised all 17 examples.
 
 Next take out a set of panels. A lost pair can expose an overlap that was safe after either individual loss. Represent the lost set explicitly. Independently check the surviving union, including all missing and all restored.
+
+## 22 review and 23–24 plan
+
+Removing both of the two 35% panels exposes 100%, even though each exposes only 31.55% by itself. The new calculation partitions space at all usable edges and integrates each disjoint cell inside the disk. Every supported overlap is below 50%, so a cell has at most four owners. Zero, one and all losses matched the independent checks.
+
+Next accumulate a marginal gain for each return from the completely uncovered cells. Show the largest gain and let the observer restore that panel explicitly. Verify each gain against restoring and re-solving from scratch. Measure cost on a large grid.
+
+## 24 review and 25–26 plan
+
+The 77-panel rehearsal starts with eight panels out and a 4.83% gap. Returning tile 19 reduces it to 2.86%. This is greedy recovery of disk area at this step. No prediction of brightness, travel or remaining exposure time is implied. For every missing panel in eight large-grid trials, returning it and solving again agreed with the marginal calculation. The first memory test failed at 60,000 bytes. Quantizing only the drawing bounds brought the largest tested cell and flag payload to 35,718 bytes. Full-precision cell areas remain intact. A thousand half-missing rankings on that case took 1.42 ms on the development host. This excludes scene construction, other heap allocations and screen transfer.
+
+Next model an interruption after a fixed number of seconds. Separate per-panel work, changeover and unfinished work. Only fully completed panels contribute. Use a scratch rehearsal so no outage or plate is consumed.

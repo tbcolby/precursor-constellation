@@ -64,3 +64,78 @@ fn ranked_losses_agree_with_raw_union() {
         p.change_size(1)
     }
 }
+
+#[test]
+fn outages_are_unions() {
+    use constellation_core::coverage::Coverage;
+    let i = Input::default();
+    let mut p = Plan::from_frame(i);
+    for _ in 0..9 {
+        for _ in 0..4 {
+            let grid = p.grid(i);
+            let mut c = Coverage::new(&grid);
+            assert_eq!(c.gap(None), 0.);
+            for j in 0..grid.count {
+                c.select(j);
+                c.toggle();
+                assert!((c.gap(None) - grid.at(j).loss()).abs() < 1e-9);
+                c.toggle();
+            }
+            for j in 0..grid.count {
+                c.select(j);
+                c.toggle()
+            }
+            assert!((c.gap(None) - 1.).abs() < 1e-9);
+            c.clear();
+            assert_eq!(c.gap(None), 0.);
+            p.change_overlap(1)
+        }
+        p.change_size(1)
+    }
+    let mut app = App::default();
+    app.demo("outages");
+    assert!(app.scene().headline.contains("31.55"));
+    app.key('→', "", None);
+    app.key(F1, "", None);
+    assert_eq!(app.scene().headline, "100.00% missing");
+}
+
+#[test]
+fn marginal_gains_match_every_individual_return() {
+    use constellation_core::coverage::Coverage;
+    for body in BODIES {
+        let i = Input {
+            body,
+            margin_pct: 20,
+            ..Default::default()
+        };
+        let mut p = Plan::from_frame(i);
+        p.change_size(-1);
+        for _ in 0..4 {
+            let g = p.grid(i);
+            let mut c = Coverage::new(&g);
+            for j in 0..g.count {
+                if (j * 37) % 11 < 6 {
+                    c.select(j);
+                    c.toggle()
+                }
+            }
+            let start = c.gap(None);
+            let wins = c.gains();
+            let best = c.best().unwrap();
+            for j in c.missing().collect::<Vec<_>>() {
+                c.select(j);
+                c.toggle();
+                let diff = start - c.gap(None);
+                assert!((diff - wins[j]).abs() < 1e-9);
+                assert!(diff <= best.1 + 1e-9);
+                c.toggle();
+            }
+            c.recover();
+            assert_eq!(best.0, c.cursor);
+            assert!((start - c.gap(None) - best.1).abs() < 1e-9);
+            assert!(c.bytes() < 37000);
+            p.change_overlap(1)
+        }
+    }
+}
