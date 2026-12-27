@@ -195,3 +195,61 @@ fn prefix_has_unique_tiles_and_counts_overlap_once() {
     println!("One minute: rows {old}, center {}", app.scene().headline);
     assert_ne!(old, app.scene().headline);
 }
+
+#[test]
+fn selector_matches_exhaustive_sort() {
+    use constellation_core::fit::Choice;
+    for body in BODIES {
+        for margin_pct in [0, 10, 20] {
+            let i = Input {
+                body,
+                margin_pct,
+                ..Default::default()
+            };
+            let mut p = Plan::from_frame(i);
+            for _ in 0..9 {
+                let mut all = vec![];
+                for _ in 0..6 {
+                    for _ in 0..4 {
+                        all.push(Audit::run(i, &p));
+                        p.change_overlap(1);
+                    }
+                    p.change_lens(1);
+                }
+                all.sort_by_key(|a| {
+                    (
+                        std::cmp::Reverse(a.focal_mm),
+                        (a.worst_pct * 1e9).round() as i64,
+                        a.panels,
+                        a.overlap_pct,
+                    )
+                });
+                for cap in [0, 1, 2, 3, 4, 6, 9, 12, 16, 24, 48, 96, 300] {
+                    for min in [15, 25, 35, 45, 46] {
+                        let expected = all
+                            .iter()
+                            .filter(|a| a.panels <= cap && a.overlap_pct >= min)
+                            .collect::<Vec<_>>();
+                        let result = Choice::search(i, &p, cap, min);
+                        assert_eq!(result.as_ref().map(|r| &r.audit), expected.first().copied());
+                        if let Some(x) = result {
+                            assert_eq!(x.eligible, expected.len());
+                        }
+                    }
+                }
+                p.change_size(1)
+            }
+        }
+    }
+}
+#[test]
+fn selection_preserves_pin() {
+    let mut a = App::default();
+    a.demo("cap");
+    let pin = a.lab.pair().0.clone();
+    a.key('←', "", None);
+    assert!(a.scene().headline.contains("600 mm"));
+    a.key(F3, "", None);
+    assert_eq!(a.lab.pair().0, &pin);
+    assert_eq!(a.lab.pair().1.focal_mm, 600);
+}

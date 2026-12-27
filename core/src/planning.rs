@@ -357,3 +357,75 @@ impl Plan {
         }
     }
 }
+
+/// Hold the optical train and spacing fixed across a change of apparent diameter.
+#[derive(Clone, Debug, Serialize)]
+pub struct Envelope {
+    pub pct: u8,
+    pub low: usize,
+    pub nominal: usize,
+    pub high: usize,
+    pub boundary_deg: f64,
+    pub axis: &'static str,
+}
+impl Plan {
+    fn rescaled(&self, i: Input, deg: f64) -> Grid {
+        let mut s = self.result(i);
+        s.diameter_px = crate::optics::angle_factor(deg).expect("limited diameter")
+            * s.focal_mm
+            * s.width_px as f64
+            / s.width_mm;
+        Grid::new(&s, i.margin_pct, OVERLAP[self.overlap], 0)
+    }
+    pub fn envelope(&self, i: Input, spread: u8) -> Envelope {
+        let g = self.grid(i);
+        let s = self.result(i);
+        let x = g.width + (g.cols - 1) as f64 * g.step_x;
+        let y = g.height + (g.rows - 1) as f64 * g.step_y;
+        let edge = x.min(y) * s.width_mm / s.width_px as f64;
+        let boundary_deg = 2. * libm::atan(edge / (2. * s.focal_mm)).to_degrees();
+        let pct = spread.clamp(1, 10);
+        let size = self.angle(i);
+        Envelope {
+            pct,
+            nominal: g.count,
+            boundary_deg,
+            axis: if x < y {
+                "width"
+            } else if x > y {
+                "height"
+            } else {
+                "both"
+            },
+            low: self.rescaled(i, size * (1. - pct as f64 / 100.)).count,
+            high: self.rescaled(i, size * (1. + pct as f64 / 100.)).count,
+        }
+    }
+}
+#[test]
+fn envelope_edges() {
+    for body in crate::optics::BODIES {
+        for margin_pct in (0..=20).step_by(5) {
+            let i = Input {
+                body,
+                margin_pct,
+                ..Default::default()
+            };
+            let mut p = Plan::from_frame(i);
+            for _ in 0..9 {
+                for _ in 0..6 {
+                    for _ in 0..4 {
+                        let e = p.envelope(i, 10);
+                        assert!(e.low <= e.nominal && e.high >= e.nominal);
+                        assert!(e.boundary_deg >= p.angle(i));
+                        assert_eq!(p.rescaled(i, e.boundary_deg - 1e-9).count, e.nominal);
+                        assert!(p.rescaled(i, e.boundary_deg + 1e-9).count > e.nominal);
+                        p.change_overlap(1)
+                    }
+                    p.change_lens(1)
+                }
+                p.change_size(1)
+            }
+        }
+    }
+}

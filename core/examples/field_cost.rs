@@ -12,6 +12,11 @@ fn main() {
             p.change_overlap(1);
             p.change_overlap(1);
         }
+        let start = Instant::now();
+        for _ in 0..1000 {
+            black_box(constellation_core::fit::Choice::search(i, &p, 300, 15));
+        }
+        println!("1000 full searches {:?}", start.elapsed());
         let grid = p.grid(i);
         let mut c = constellation_core::coverage::Coverage::new(&grid);
         for j in (0..grid.count).step_by(2) {

@@ -48,6 +48,8 @@ pub struct Lab {
     pub(crate) b: Audit,
     pub(crate) page: usize,
     pub center: bool,
+    spread: usize,
+    pub limits: crate::fit::Limits,
     pub clock: crate::clock::Clock,
     pub coverage: crate::coverage::Coverage,
 }
@@ -64,6 +66,8 @@ impl Lab {
             page: 0,
             coverage: Default::default(),
             center: false,
+            spread: 1,
+            limits: Default::default(),
             clock: Default::default(),
             a,
             b,
@@ -85,7 +89,7 @@ impl Lab {
         self.coverage = Default::default();
         self.b = Audit::run(self.input, &self.trial)
     }
-    const VIEWS: usize = 4;
+    const VIEWS: usize = 6;
     pub fn goto(&mut self, page: usize) {
         self.page = page % Self::VIEWS;
         if matches!(self.page, 2 | 3) && self.coverage.bytes() == 0 {
@@ -99,6 +103,36 @@ impl Lab {
             } else {
                 self.page + Self::VIEWS - 1
             });
+            return;
+        }
+        if self.page == 5 {
+            match k {
+                F1 | '→' => self.spread = (self.spread + 1) % 3,
+                '←' => self.spread = (self.spread + 2) % 3,
+                F2 => {
+                    self.trial.change_overlap(1);
+                    self.changed()
+                }
+                F3 => {
+                    self.trial.change_lens(1);
+                    self.changed()
+                }
+                _ => {}
+            }
+            return;
+        }
+        if self.page == 4 {
+            match k {
+                F1 | '→' => self.limits.advance(1),
+                '←' => self.limits.advance(-1),
+                F2 => self.limits.overlap(),
+                F3 | ENTER => {
+                    self.trial = self.limits.choice(self.input, &self.trial).plan;
+                    self.changed();
+                    self.goto(0);
+                }
+                _ => {}
+            }
             return;
         }
         if self.page == 3 {
@@ -142,8 +176,51 @@ impl Lab {
             _ => {}
         }
     }
+    pub fn band(&self) -> u8 {
+        [1, 5, 10][self.spread]
+    }
     pub fn present(&self, v: &mut Scene) {
         let (a, b) = self.pair();
+        if self.page == 5 {
+            let e = self.trial.envelope(self.input, self.band());
+            v.title = "SIZE RANGE  /  SIM".into();
+            v.headline = format!("{} to {} panels", e.low, e.high);
+            v.detail = format!("B {} mm   lap {}%", b.focal_mm, b.overlap_pct);
+            v.lines = vec![
+                self.trial.subject(self.input),
+                format!("-{}%   {} panels", e.pct, e.low),
+                format!("Now   {} panels", e.nominal),
+                format!("+{}%   {} panels", e.pct, e.high),
+                "Next increase above".into(),
+                format!("{:.5} deg ({})", e.boundary_deg, e.axis),
+                format!("Reserve {} extra", e.high - e.nominal),
+                "F2 / F3 change B".into(),
+            ];
+            v.status = "Apparent size only".into();
+            v.keys = ["Range", "Lap", "Lens", "Back"];
+            return;
+        }
+        if self.page == 4 {
+            let pick = self.limits.choice(self.input, &self.trial);
+            let m = pick.audit;
+            v.title = "PANEL LIMIT   /   SIM".into();
+            v.headline = format!("{} mm   {} panels", m.focal_mm, m.panels);
+            v.detail = format!("Cap {}   min lap {}%", pick.limit, pick.min_overlap);
+            v.lines = vec![
+                self.trial.subject(self.input),
+                format!("{}% actual overlap", m.overlap_pct),
+                format!("{:.2}% worst loss", m.worst_pct),
+                format!("{} of 24 eligible", pick.eligible),
+                "Longest lens first".into(),
+                "Then lowest worst loss".into(),
+                "Then fewer panels".into(),
+                "L/R change limit".into(),
+                "F3 copies result to B".into(),
+            ];
+            v.keys = ["Cap", "Min lap", "Use B", "Back"];
+            v.status = "A remains pinned".into();
+            return;
+        }
         if self.page == 3 {
             let t = self.clock;
             let g = self.trial.grid(self.input);

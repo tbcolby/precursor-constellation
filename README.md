@@ -16,6 +16,8 @@ The [mosaics](https://colbysdatamovers.com/precursor.html#constellation/section/
 
 **[Recover missing panels](https://colbysdatamovers.com/precursor.html#constellation/repair)** in the field lab. Up and Down cycle views. In Outages, Left and Right select a panel, F1 toggles it, F2 clears the rehearsal, and F3 restores the panel with the largest immediate gain. The model assumes every remaining panel covers its full usable rectangle. Changing B clears its outage scenario.
 
+**[Set a panel limit](https://colbysdatamovers.com/precursor.html#constellation/cap)** with Left and Right. F2 changes the minimum overlap. F3 copies the selected result into B. The search favors focal length before single-panel loss, panel count and overlap. Check mechanical fit separately. **[Test the size range](https://colbysdatamovers.com/precursor.html#constellation/range)** with F1. F2 and F3 edit B.
+
 **[What if clouds arrive?](https://colbysdatamovers.com/precursor.html#constellation/limit)** On the time view, Left or Right adjusts ten seconds and brackets adjust one. F1 changes work cost, F2 switch cost, F3 the order. The model counts complete panels only. Compare path length as well as area. It assumes fixed time between panels regardless of distance. No exposure or motion advice.
 
 ## Try it

@@ -7,6 +7,7 @@ pub use instrument::*;
 pub mod clock;
 pub mod coverage;
 pub mod display;
+pub mod fit;
 pub mod lab;
 pub mod planning;
 pub mod surface;

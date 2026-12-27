@@ -58,3 +58,15 @@ Next rank the same panels from center outward. Keep the row traversal as the ref
 The new Lab section keeps the original simulator mounted. Six completed panels after one minute on the 77-panel example cover 6.38% in row order and 15.03% center first. The assumed switch cost is identical even on longer jumps. Path length sums sensor-plane distances between completed panel centers. It excludes the initial approach. A slow check reconstructed every prefix in two 20%-edge large layouts and both orderings without reusing the prefix calculation.
 
 Next solve an inverse problem. Given a panel limit and a minimum overlap, find the longest of the six available focal lengths that fits. Within a focal length choose the smallest worst single loss, then fewer panels, then less overlap. If the answer is tied show the selected values. Keep the reference pinned and require explicit selection of B. Exercise every lens and overlap and record cost.
+
+## 30 review and 31–32 plan
+
+The selector agreed with an independent exhaustive ordering across both bodies, three margins, nine subjects, thirteen caps and five overlap floors including impossible inputs. The default Moon at a one-panel cap selects 600 mm. The 294-panel host exercise took 33.4 ms for 1,000 uncached full searches. This is a CPU comparison on the development machine. There is still no measurement of device latency. The short list of 24 combinations makes a persistent search index unnecessary.
+
+Next show how fragile a grid can be when the apparent size changes. Hold the lens, overlap and usable rectangle fixed. Report the smaller and larger layouts plus the angular threshold at which either axis needs another panel. Prove that the threshold changes the grid on both sides without adding a tolerance to the layout itself.
+
+## 32 review and 33–34 plan
+
+The 3° example needs 77 panels. A 10% larger disk needs 96. The width crosses its current limit just above 3.08032° rounded. A smaller disk may cost fewer panels. This changes disk diameter only, without moving the center, estimating a probability, or deriving a real sky position. A test stepped across the exact boundary in all 2,160 combinations of body, margin, size slot, glass and overlap at the default Moon diameter.
+
+Next give each optical plan a seven-digit field code that fits on paper. Include the schema generation, body, working Moon size even for a hypothetical subject, margin, subject, lens and overlap. Exclude sessions, timestamps, records and notes. Exhaust the whole domain, including every one-digit transcription error. Reconstruct at tile one and default drift rate. No network or pairing.

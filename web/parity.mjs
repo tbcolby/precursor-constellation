@@ -75,6 +75,9 @@ export function check(x,csv,night){
  const center=key('\x13').scene;
  assert(center.headline!==time.headline&&center.title.startsWith('CENTER'),'route');
  assert(key('\x13').scene.headline===time.headline,'roundtrip route');
+ assert(demo('cap').title.includes('PANEL LIMIT') && key('←').scene.headline.includes('600 mm'),'one panel lens');
+ assert(key('\x13').scene.glass==='Sigma600','copy selection');
+ assert(demo('range').lines[2].includes('77 panels') && key('\x11').scene.lines[3].includes('+10%'),'size reserve');
  let next=send({op:'demo',id:'link'}),trace,prior;
  for(const e of night.events){
     if(e.type==='note'){

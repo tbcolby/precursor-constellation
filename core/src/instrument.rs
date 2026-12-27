@@ -242,7 +242,9 @@ impl App {
             "plate" => View::Keep,
             "choose" | "wide" => View::Plan,
             "coast" => View::Drift,
-            "duel" | "risk" | "outages" | "repair" | "limit" | "center" => View::Lab,
+            "duel" | "risk" | "outages" | "repair" | "limit" | "center" | "cap" | "range" => {
+                View::Lab
+            }
             "panels" | "loss" | "offset" => View::Mosaic,
             _ => return false,
         };
@@ -274,6 +276,14 @@ impl App {
             self.lab = crate::lab::Lab::start(self.input, self.plan.clone());
             self.lab.goto(3);
             self.lab.center = id == "center";
+        }
+        if id == "range" {
+            self.plan.change_size(-1);
+            self.lab = crate::lab::Lab::start(self.input, self.plan.clone());
+            self.lab.goto(5);
+        }
+        if id == "cap" {
+            self.lab.goto(4);
         }
         if id == "repair" {
             self.plan.change_size(-1);
