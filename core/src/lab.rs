@@ -47,6 +47,8 @@ pub struct Lab {
     pub(crate) a: Audit,
     pub(crate) b: Audit,
     pub(crate) page: usize,
+    pub center: bool,
+    pub clock: crate::clock::Clock,
     pub coverage: crate::coverage::Coverage,
 }
 impl Lab {
@@ -61,6 +63,8 @@ impl Lab {
             trial,
             page: 0,
             coverage: Default::default(),
+            center: false,
+            clock: Default::default(),
             a,
             b,
         }
@@ -81,12 +85,27 @@ impl Lab {
         self.coverage = Default::default();
         self.b = Audit::run(self.input, &self.trial)
     }
+    const VIEWS: usize = 4;
+    pub fn goto(&mut self, page: usize) {
+        self.page = page % Self::VIEWS;
+        if matches!(self.page, 2 | 3) && self.coverage.bytes() == 0 {
+            self.coverage = crate::coverage::Coverage::new(&self.trial.grid(self.input))
+        }
+    }
     pub fn key(&mut self, k: char) {
         if matches!(k, '↓' | '↑') {
-            let step = if k == '↓' { 1 } else { 2 };
-            self.page = (self.page + step) % 3;
-            if self.page == 2 && self.coverage.bytes() == 0 {
-                self.coverage = crate::coverage::Coverage::new(&self.trial.grid(self.input))
+            self.goto(if k == '↓' {
+                self.page + 1
+            } else {
+                self.page + Self::VIEWS - 1
+            });
+            return;
+        }
+        if self.page == 3 {
+            if matches!(k, F3 | ENTER) {
+                self.center = !self.center;
+            } else {
+                self.clock.key(k);
             }
             return;
         }
@@ -125,6 +144,60 @@ impl Lab {
     }
     pub fn present(&self, v: &mut Scene) {
         let (a, b) = self.pair();
+        if self.page == 3 {
+            let t = self.clock;
+            let g = self.trial.grid(self.input);
+            let stop = t.stop(g.count);
+            let mut d = g.diagram();
+            let path = crate::clock::Route::simulate(
+                &g,
+                &self.coverage,
+                self.center,
+                stop.completed,
+                Some(&mut d),
+            );
+            let alt = crate::clock::Route::simulate(
+                &g,
+                &self.coverage,
+                !self.center,
+                stop.completed,
+                None,
+            );
+            let next = g.at(path.tiles[stop.completed.min(g.count - 1)] - 1);
+            d.selected = next.row * g.cols + next.col;
+            v.title = if self.center {
+                "CENTER FIRST / SIM"
+            } else {
+                "ROWS / SIM"
+            }
+            .into();
+            v.headline = format!("{:.2}% covered", path.covered_pct);
+            v.detail = format!("{} s   {}/{} panels", t.seconds, stop.completed, g.count);
+            v.lines = vec![
+                format!("Work {} s   Switch {} s", t.work_s, t.switch_s),
+                format!("All {} s   {:.0} px path", stop.total_s, path.distance_px),
+                match stop.next_due_s {
+                    None => "All panels complete".into(),
+                    Some(due) => format!("Tile {} due {} s", next.index + 1, due),
+                },
+                if stop.unfinished {
+                    "Partial tile excluded"
+                } else {
+                    "Hatch = uncovered"
+                }
+                .into(),
+                format!(
+                    "{} {:.2}%",
+                    if self.center { "Rows" } else { "Center first" },
+                    alt.covered_pct
+                ),
+                "L/R 10 s   [ ] 1 s".into(),
+            ];
+            v.status = "Fixed costs   No motion".into();
+            v.keys = ["Work", "Switch", "Route", "Back"];
+            v.diagram = Some(d);
+            return;
+        }
         if self.page == 2 {
             let x = &self.coverage;
             let grid = self.trial.grid(self.input).at(x.cursor);

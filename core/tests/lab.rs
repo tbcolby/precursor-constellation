@@ -152,3 +152,46 @@ fn again_has_no_residual_scenario() {
         assert_eq!(frozen, serde_json::to_string(&a.scene()).unwrap());
     }
 }
+
+#[test]
+fn prefix_has_unique_tiles_and_counts_overlap_once() {
+    use constellation_core::{clock::Route, coverage::Coverage};
+    let mut app = App::default();
+    app.demo("limit");
+    for body in BODIES {
+        let i = Input {
+            body,
+            margin_pct: 20,
+            ..Input::default()
+        };
+        let mut p = Plan::from_frame(i);
+        p.change_size(-1);
+        p.change_overlap(1);
+        p.change_overlap(1);
+        let g = p.grid(i);
+        for center in [false, true] {
+            let mut x = Coverage::new(&g);
+            let order = Route::simulate(&g, &x, center, 0, None);
+            let mut ids = order.tiles.clone();
+            ids.sort();
+            assert_eq!(ids, (1..=g.count).collect::<Vec<_>>());
+            for j in 0..g.count {
+                x.select(j);
+                x.toggle();
+            }
+            for k in 0..=g.count {
+                let r = Route::simulate(&g, &x, center, k, None);
+                assert!((r.covered_pct - 100. * (1. - x.gap(None))).abs() < 1e-8);
+                if k < g.count {
+                    x.select(order.tiles[k] - 1);
+                    x.toggle()
+                }
+            }
+        }
+    }
+    assert!(app.scene().detail.contains("6/77"));
+    let old = app.scene().headline;
+    app.key(F3, "", None);
+    println!("One minute: rows {old}, center {}", app.scene().headline);
+    assert_ne!(old, app.scene().headline);
+}

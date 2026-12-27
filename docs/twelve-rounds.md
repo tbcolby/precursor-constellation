@@ -46,3 +46,15 @@ The 77-panel rehearsal starts with eight panels out and a 4.83% gap. Returning t
 Next model an interruption after a fixed number of seconds. Separate per-panel work, changeover and unfinished work. Only fully completed panels contribute. Use a scratch rehearsal so no outage or plate is consumed.
 
 **Release correction.** The first guided retry only checked the view name. A full-scene assertion reproduced a repair demo that stepped from the previous subject. Reset now discards the temporary plan and lab. Both native and web tests compare repeat runs. The original site update was held before the public push.
+
+## 26 review and 27–28 plan
+
+A budget counts completed panels only. Completion of panel n costs n work intervals and n−1 transitions. A per-second reference loop checked 20 timing profiles on one, two, seven and 294 panels, including exact deadlines. These are illustrative costs. No exposure recommendations or mount travel model.
+
+Next rank the same panels from center outward. Keep the row traversal as the reference. Compare covered area at equal time, even when a large jump would take longer in reality. Show travel separately in image pixels. Validate that every panel appears once and a full sequence restores all disk area.
+
+## 28 review and 29–30 plan
+
+The new Lab section keeps the original simulator mounted. Six completed panels after one minute on the 77-panel example cover 6.38% in row order and 15.03% center first. The assumed switch cost is identical even on longer jumps. Path length sums sensor-plane distances between completed panel centers. It excludes the initial approach. A slow check reconstructed every prefix in two 20%-edge large layouts and both orderings without reusing the prefix calculation.
+
+Next solve an inverse problem. Given a panel limit and a minimum overlap, find the longest of the six available focal lengths that fits. Within a focal length choose the smallest worst single loss, then fewer panels, then less overlap. If the answer is tied show the selected values. Keep the reference pinned and require explicit selection of B. Exercise every lens and overlap and record cost.

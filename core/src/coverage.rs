@@ -127,6 +127,19 @@ impl Coverage {
         }
         gains
     }
+    /// Count a region only after at least one of its owners is complete.
+    pub fn prefix_gap(&self, ranks: &[usize], done: usize, mut d: Option<&mut Diagram>) -> f64 {
+        let mut sum = 0.;
+        for c in &self.cells {
+            if c.tiles().all(|i| ranks.get(i).is_none_or(|&r| r >= done)) {
+                sum += c.area;
+                if let Some(pic) = d.as_mut() {
+                    Grid::hatch(c.rect.map(|v| f64::from(v) / 32767.), pic)
+                }
+            }
+        }
+        sum.clamp(0., 1.)
+    }
     pub fn best(&self) -> Option<(usize, f64)> {
         let gains = self.gains();
         let mut best = 0.;

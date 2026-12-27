@@ -4,6 +4,7 @@ pub mod night;
 pub mod optics;
 pub mod records;
 pub use instrument::*;
+pub mod clock;
 pub mod coverage;
 pub mod display;
 pub mod lab;

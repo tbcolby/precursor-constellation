@@ -70,6 +70,11 @@ export function check(x,csv,night){
  assert(demo('repair').lines[0].includes('8 missing'),'repair');
  assert(key('\x13').scene.lines[0].includes('7 missing'),'priority');
  const initial=JSON.stringify(demo('repair'));demo('wide');assert(JSON.stringify(demo('repair'))===initial,'reset all');
+ const time=demo('limit');
+ assert(time.detail.includes('6/77')&&time.title.startsWith('ROWS'),'time');
+ const center=key('\x13').scene;
+ assert(center.headline!==time.headline&&center.title.startsWith('CENTER'),'route');
+ assert(key('\x13').scene.headline===time.headline,'roundtrip route');
  let next=send({op:'demo',id:'link'}),trace,prior;
  for(const e of night.events){
     if(e.type==='note'){

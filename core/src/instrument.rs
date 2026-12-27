@@ -242,7 +242,7 @@ impl App {
             "plate" => View::Keep,
             "choose" | "wide" => View::Plan,
             "coast" => View::Drift,
-            "duel" | "risk" | "outages" | "repair" => View::Lab,
+            "duel" | "risk" | "outages" | "repair" | "limit" | "center" => View::Lab,
             "panels" | "loss" | "offset" => View::Mosaic,
             _ => return false,
         };
@@ -269,21 +269,27 @@ impl App {
         }
         self.open(v);
         self.missing = id == "loss";
+        if id == "limit" || id == "center" {
+            self.plan.change_size(-1);
+            self.lab = crate::lab::Lab::start(self.input, self.plan.clone());
+            self.lab.goto(3);
+            self.lab.center = id == "center";
+        }
         if id == "repair" {
             self.plan.change_size(-1);
             self.lab = crate::lab::Lab::start(self.input, self.plan.clone());
-            self.lab.key('↑');
+            self.lab.goto(2);
             for i in [0, 1, 8, 9, 16, 17, 18, 19] {
                 self.lab.coverage.select(i);
                 self.lab.key(F1)
             }
         }
         if id == "outages" {
-            self.lab.key('↑');
+            self.lab.goto(2);
             self.lab.key(F1);
         }
         if id == "risk" {
-            self.lab.page = 1;
+            self.lab.goto(1);
         }
         if id == "offset" {
             self.begin_shift();
