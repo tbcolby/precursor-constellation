@@ -36,7 +36,7 @@ cargo +1.88.0 fmt --manifest-path core/Cargo.toml --check
 cargo +1.88.0 clippy --manifest-path core/Cargo.toml --all-targets -- -D warnings
 cargo +1.88.0 test --manifest-path core/Cargo.toml
 rustfmt +1.88.0 --edition 2021 --check src/main.rs
-cargo build --manifest-path web/Cargo.toml --release --locked --target wasm32-unknown-unknown
+sh web/build.sh
 node web/parity.mjs web/target/wasm32-unknown-unknown/release/constellation_web.wasm
 
 # From a directory containing the three checkouts
