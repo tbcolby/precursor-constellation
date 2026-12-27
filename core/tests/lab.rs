@@ -420,3 +420,39 @@ fn failed_attempts_exclude_future_tiles_and_reconcile() {
         }
     }
 }
+
+#[test]
+fn all_engraved_surfaces_fit_the_screen() {
+    let check = |a: &App| {
+        let s = a.scene();
+        let drawing = &s.etch;
+        assert_eq!(
+            drawing.lines.is_empty(),
+            s.diagram.is_some() || a.view == View::Frame
+        );
+        assert!(drawing.lines.len() <= 192 && drawing.caption.len() <= 30);
+        for &[x, y, r, b] in &drawing.lines {
+            assert!(
+                x >= 0 && r >= 0 && x < 288 && r < 288 && y >= 0 && b >= 0 && y < 72 && b < 72,
+                "{:?}",
+                s.view
+            );
+        }
+    };
+    use View::*;
+    for i in [
+        Frame, Math, Solve, Compare, Test, Visual, Keep, Book, Help, Link, Note, Plan, Drift,
+        Mosaic, Review, Lab,
+    ] {
+        let mut a = App::default();
+        a.open(i);
+        check(&a);
+        if i == Lab {
+            for j in 0..8 {
+                a.lab.goto(j);
+                check(&a);
+                assert_eq!(a.scene().etch.page, j + 1)
+            }
+        }
+    }
+}

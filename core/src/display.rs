@@ -3,6 +3,7 @@ use serde::Serialize;
 #[derive(Serialize)]
 pub struct Scene {
     pub view: View,
+    pub etch: crate::etch::Etch,
     pub title: String,
     pub headline: String,
     pub detail: String,
@@ -70,6 +71,7 @@ impl App {
         let head = format!("{}   {}", s.verdict, s.headline());
         let detail = format!("{:.2} mm   {:.0} px", s.diameter_mm, s.diameter_px);
         let mut v = Scene {
+            etch: Default::default(),
             view: self.view,
             title: "MOON   /   SIM".into(),
             headline: head,
@@ -565,6 +567,7 @@ impl App {
         if self.blocked && v.status.is_empty() {
             v.status = "Read only. Reopen book".into()
         }
+        v.etch = self.engraving(&v);
         v
     }
 }

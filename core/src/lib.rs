@@ -8,6 +8,7 @@ pub mod clock;
 pub mod coverage;
 pub mod dial;
 pub mod display;
+pub mod etch;
 pub mod fit;
 pub mod lab;
 pub mod planning;

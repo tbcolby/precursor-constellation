@@ -96,3 +96,15 @@ The combined exercise matched a separate reconstruction of every available recta
 **41 · The handheld.** Inventory every reducer view and each Lab page. Work inside the real one-bit display, inspect type hierarchy, diagram positions, labels, keyboard feedback, empty and busy states. Keep every input and measurement legible. Use a common design grammar. Verify actual Xous rendering in the emulator.
 
 **42 · The portal.** Extend the visual work through the shelf, section navigation, lessons, device, controls, downloads and narrow layouts. Maintain keyboard and screen reader access, preserve reduced motion and check all lessons again. Measure capability and redraw cost on the sixth-sprint cadence. Publish a paired visual update after verification.
+
+## 41–42 visual review and performance
+
+All 16 views use the new navigation and text treatment. The shared line-art test visits every view, including all eight Lab positions, and checks caption and coordinate bounds. A Renode boot and restart produced 60 distinct captures, including the restored record, twelve-file strip, notes and a recipe transfer. These are emulator captures. They do not measure physical contrast or input latency.
+
+The Xous application file grew from 852,152 to 864,320 bytes. WebAssembly grew from 365,218 to 371,902 bytes. A 120-change Frame selection loop on the development browser still used only 240 fills and no bitmap uploads during row changes. Seven runs gave a 6.6 ms median for the loop. This measures synchronous selection work, excluding GPU completion and display refresh. The isolated 3D illustration loads separately and consumes about 141 kB gzip. It slows the background clock and reduces render size on sustained long frames. Pause and reduced motion stop background progression. A forced graphics-context loss preserved the Lab. The handheld uses no 3D library.
+
+## Proposed next pair · 43–44
+
+**43** · Compare two time windows on the same failure pattern. Show the crossover where another completed panel changes the preferred order. Validate against every prefix including zero time. Require user-supplied switch costs before drawing any comparison involving real equipment.
+
+**44** · Put two verified simulation files side by side and explain the difference by lens, overlap, cost or failure. Reject mismatched subjects, preserve the source files and surface unknown versions without silently migrating them. Review resource use before adding a second simultaneous scene. This is a proposal only.

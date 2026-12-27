@@ -69,6 +69,9 @@ impl Default for Limits {
     }
 }
 impl Limits {
+    pub(crate) fn values(&self) -> (usize, u8) {
+        (CAPS[self.cap], LAPS[self.lap])
+    }
     pub(crate) fn checked(cap: usize, lap: u8) -> Option<Self> {
         Some(Self {
             cap: CAPS.iter().position(|&n| n == cap)?,

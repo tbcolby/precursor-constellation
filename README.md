@@ -1,5 +1,7 @@
 # Constellation
 
+**[The visual atlas](docs/atlas.md)** covers the complete handheld and browser views. Enlarge the live plate to read a diagram, or use the small steps under a lesson to browse without replacing the experiment. The orbiting globe and stars are illustrative. Pause sky stops the background.
+
 **Will the Moon fit?** Open the [browser instrument](https://colbysdatamovers.com/precursor.html#constellation) and press **Right** once. The Moon goes from 119.01% of the Canon frame height to 35.14%. Press **F1** to follow the calculation.
 
 [![The Moon clips on the 8SE](docs/field/try.png)](docs/field/try.png) [![The disk fits at 600 mm](docs/field/sigma.png)](docs/field/sigma.png)
