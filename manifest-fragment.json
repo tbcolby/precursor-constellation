@@ -1,0 +1,14 @@
+{
+    "constellation": {
+        "context_name": "Constellation",
+        "menu_name": {
+            "appmenu.constellation": {
+                "en": "Constellation",
+                "en-tts": "Constellation",
+                "fr": "Constellation",
+                "ja": "Constellation",
+                "zh": "Constellation"
+            }
+        }
+    }
+}

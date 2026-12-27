@@ -1,0 +1,7 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  check:
+    uses: tbcolby/xous-dev-toolkit/.github/workflows/app-check.yml@1edf61b0c37da59263841a04fd8935ac31b90938
+    with:
+      toolkit-ref: 1edf61b0c37da59263841a04fd8935ac31b90938
