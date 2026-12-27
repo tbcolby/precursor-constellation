@@ -12,6 +12,8 @@ The Xous app runs offline. The store simulator runs the same Rust reducer compil
 
 The [mosaics](https://colbysdatamovers.com/precursor.html#constellation/section/mosaics), [field book](https://colbysdatamovers.com/precursor.html#constellation/section/book) and [rehearsal](https://colbysdatamovers.com/precursor.html#constellation/section/rehearsal) sections share your current instrument. Browse with the arrow buttons. Starting an example is separate.
 
+**[Save the most sky](https://colbysdatamovers.com/precursor.html#constellation/rescue)** with one minute, six attempts and two failures. Press F3 to find the most useful file. In the browser use Study JSON and Open JSON to repeat an experiment locally. [Read the study format and replay it in Rust](docs/study.md), with a standalone Swift compatibility check.
+
 **[Open the field lab](https://colbysdatamovers.com/precursor.html#constellation/duel)** or use J from Frame, Plan or Tiles. A freezes your starting plan. B starts at the next overlap. F1 changes overlap, F2 changes glass, F3 swaps the pair. Down goes to the risk map. F4 returns. [Twelve rounds](docs/twelve-rounds.md) explains what was tested and what the estimates mean.
 
 **[Recover missing panels](https://colbysdatamovers.com/precursor.html#constellation/repair)** in the field lab. Up and Down cycle views. In Outages, Left and Right select a panel, F1 toggles it, F2 clears the rehearsal, and F3 restores the panel with the largest immediate gain. The model assumes every remaining panel covers its full usable rectangle. Changing B clears its outage scenario.

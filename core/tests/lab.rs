@@ -340,3 +340,83 @@ fn code_is_a_preview_until_load_and_f4_restores_source() {
     assert_eq!(app.view, View::Frame);
     assert_eq!(app.input, Input::default());
 }
+
+#[test]
+fn study_replay_rederives_every_result() {
+    use study::Study;
+    for id in [
+        "cap", "code", "repair", "range", "center", "outages", "risk",
+    ] {
+        let mut a = App::default();
+        a.demo(id);
+        for key in [F2, F1, '→', '↓', F3] {
+            let study = a.lab.study().unwrap();
+            let encoded = serde_json::to_vec_pretty(&study).unwrap();
+            let lab = Study::replay(&encoded).unwrap();
+            assert_eq!(lab.study().unwrap(), study);
+            a.key(key, "", None);
+        }
+    }
+    let mut a = App::default();
+    a.demo("repair");
+    let x = serde_json::to_value(a.lab.study().unwrap()).unwrap();
+    for (path, bad) in [
+        ("/source", "physical"),
+        ("/schema", "v2"),
+        ("/missing", "[1,1]"),
+        ("/route/tiles/0", "0"),
+        ("/a/panels", "0"),
+        ("/clock/work_s", "0"),
+        ("/b_code", "1000000"),
+        ("/gain_pct", "1.1"),
+        ("/range/low", "1000000"),
+        ("/stop/total_s", "0"),
+        ("/cap", "5"),
+    ] {
+        let mut y = x.clone();
+        *y.pointer_mut(path).unwrap() = serde_json::from_str(bad).unwrap_or_else(|_| bad.into());
+        assert!(
+            Study::replay(&serde_json::to_vec(&y).unwrap()).is_none(),
+            "{path}"
+        );
+    }
+    assert!(Study::replay(&vec![0; Study::MAX + 1]).is_none());
+}
+
+#[test]
+fn failed_attempts_exclude_future_tiles_and_reconcile() {
+    for id in ["break", "rescue"] {
+        let mut a = App::default();
+        a.demo(id);
+        for _ in 0..80 {
+            let v = serde_json::to_value(a.lab.study().unwrap()).unwrap();
+            let n = v["stop"]["completed"].as_u64().unwrap() as usize;
+            let tiles: Vec<usize> = serde_json::from_value(v["route"]["tiles"].clone()).unwrap();
+            let mut independent = coverage::Coverage::new(&a.lab.candidate().grid(a.lab.frame()));
+            let missing = a.lab.coverage.missing().collect::<Vec<_>>();
+            for tile in 0..tiles.len() {
+                if missing.contains(&tile) || !tiles[..n].contains(&(tile + 1)) {
+                    independent.select(tile);
+                    independent.toggle();
+                }
+            }
+            let mut gain = 0_f64;
+            for &t in &tiles[..n] {
+                if missing.contains(&(t - 1)) {
+                    independent.select(t - 1);
+                    independent.toggle();
+                    let gap = independent.gap(None);
+                    independent.toggle();
+                    gain = gain.max(independent.gap(None) - gap);
+                }
+            }
+            let r = &v["interrupted"];
+            assert!(
+                (r["usable_pct"].as_f64().unwrap() - 100. * (1. - independent.gap(None))).abs()
+                    < 1e-8
+            );
+            assert!((r["gain_pct"].as_f64().unwrap() - 100. * gain).abs() < 1e-8);
+            a.key('→', "", None);
+        }
+    }
+}

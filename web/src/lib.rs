@@ -59,6 +59,15 @@ impl Device {
         }
         let mut result = json!({});
         match op {
+            "checkStudy" | "resumeStudy" if a.view == View::Lab => {
+                let mut lab = study::Study::replay(r["text"].as_str()?.as_bytes())?;
+                if op == "checkStudy" {
+                    return Some(json!(lab.study()?));
+                }
+                lab.goto(6);
+                a.lab = lab;
+            }
+            "study" if a.view == View::Lab => return Some(json!(a.lab.study()?)),
             "layout" if a.view == View::Mosaic && !a.missing && a.offset_y.is_none() => {
                 // Export the complete traversal starting at tile one. This path
                 // borrows no field-book contents and cannot advance the UI.

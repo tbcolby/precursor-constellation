@@ -51,7 +51,11 @@ impl Dial {
                 i.body.profile().0.into(),
                 p.subject(i),
                 format!("{} mm   edge {}%", i.glass.train().1, i.margin_pct),
-                format!("{} panels   lap {}%", grid.count, grid.overlap_pct),
+                format!(
+                    "{}   lap {}%",
+                    crate::lab::panels(grid.count),
+                    grid.overlap_pct
+                ),
                 "F3 restarts Lab from".into(),
                 "this plan as new A".into(),
             ]);

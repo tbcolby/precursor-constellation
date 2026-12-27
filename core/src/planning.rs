@@ -359,14 +359,15 @@ impl Plan {
 }
 
 /// Hold the optical train and spacing fixed across a change of apparent diameter.
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, PartialEq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Envelope {
     pub pct: u8,
     pub low: usize,
     pub nominal: usize,
     pub high: usize,
     pub boundary_deg: f64,
-    pub axis: &'static str,
+    pub axis: String,
 }
 impl Plan {
     fn rescaled(&self, i: Input, deg: f64) -> Grid {
@@ -396,7 +397,8 @@ impl Plan {
                 "height"
             } else {
                 "both"
-            },
+            }
+            .into(),
             low: self.rescaled(i, size * (1. - pct as f64 / 100.)).count,
             high: self.rescaled(i, size * (1. + pct as f64 / 100.)).count,
         }

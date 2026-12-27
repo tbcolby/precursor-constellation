@@ -82,3 +82,17 @@ Next make the code usable with just the device keys. Show both codes. Preview wh
 The rehearsal leaves the Lab untouched on a bad check digit. F2 fixes the last digit in that example. A full seven-digit replacement from a different body, subject, margin and lens updated the preview and became A only on F3. F4 restored the original frame. The development host decoded 100,000 codes in 0.93–0.99 ms in the release example. Decoding excludes redraw, geometry, allocation of screen labels and the cost of reading the keys.
 
 Next publish a small versioned file for the Lab. Serialize the two codes, timing scenario and order, outages, limits and sensitivity. Include recomputed results. Restrict inputs to supported values and reject disagreement on replay. Keep the field book and observations completely separate. Exercise a standalone Swift reader against the same fixture without opening the Apple applications.
+
+## 38 review and 39–40 plan
+
+Rust now reconstructs a Lab from its bounded file and checks the recomputed result. The independent Foundation reader on Apple Silicon reads the same file. The sample carried A 70, B 77, six completed on the clock and eight missing in the outage exercise. Both programs rejected nine bad files, including a wrong source, unsupported schema, duplicate visits and impossible progress. Swift checks a preview subset only. Use Rust for full replay.
+
+Finally combine the two independent drills. If the first six panels were attempted and a few failed, how much useful area actually remains? Show the gain from restoring a particular failed attempt, keeping unvisited panels unavailable. Leave switch costs unchanged and label this counterfactual. Take the same experiment from the live portal into both readers with no observation data. Check cold and warm boots, including a suspended field book.
+
+## 40 review and 41–42 plan
+
+The combined exercise matched a separate reconstruction of every available rectangle at 80 deadlines in each of two routes. Returning tile 38 in the center-first example raised usable coverage from 11.87% to 14.69%. This simulates finding a file that was already attempted. Both readers accepted the browser download. Browser checks covered remaining in place on cancel or invalid import and restoring from a checked simulation. Explicit A and B labels survive the native renderer collapsing whitespace.
+
+**41 · The handheld.** Inventory every reducer view and each Lab page. Work inside the real one-bit display, inspect type hierarchy, diagram positions, labels, keyboard feedback, empty and busy states. Keep every input and measurement legible. Use a common design grammar. Verify actual Xous rendering in the emulator.
+
+**42 · The portal.** Extend the visual work through the shelf, section navigation, lessons, device, controls, downloads and narrow layouts. Maintain keyboard and screen reader access, preserve reduced motion and check all lessons again. Measure capability and redraw cost on the sixth-sprint cadence. Publish a paired visual update after verification.

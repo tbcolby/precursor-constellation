@@ -11,4 +11,5 @@ pub mod display;
 pub mod fit;
 pub mod lab;
 pub mod planning;
+pub mod study;
 pub mod surface;

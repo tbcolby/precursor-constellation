@@ -69,6 +69,12 @@ impl Default for Limits {
     }
 }
 impl Limits {
+    pub(crate) fn checked(cap: usize, lap: u8) -> Option<Self> {
+        Some(Self {
+            cap: CAPS.iter().position(|&n| n == cap)?,
+            lap: LAPS.iter().position(|&p| p == lap)?,
+        })
+    }
     pub fn advance(&mut self, d: i32) {
         self.cap = (self.cap as i32 + d.signum()).rem_euclid(CAPS.len() as i32) as usize
     }

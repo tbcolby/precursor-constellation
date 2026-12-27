@@ -1,7 +1,8 @@
 //! A time-budget rehearsal. Values are costs, not camera settings.
 use serde::Serialize;
 
-#[derive(Debug, Clone, Copy, Serialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Clock {
     pub(crate) seconds: usize,
     pub(crate) work_s: usize,
@@ -17,7 +18,8 @@ impl Default for Clock {
     }
 }
 
-#[derive(Debug, Serialize, PartialEq)]
+#[derive(Debug, Serialize, PartialEq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Stop {
     pub completed: usize,
     pub total_s: usize,
@@ -92,7 +94,8 @@ fn deadline_does_not_count_partial_files() {
     }
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, PartialEq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Route {
     pub center_first: bool,
     // One-based tile numbers in visit order. Positions are image pixels only.

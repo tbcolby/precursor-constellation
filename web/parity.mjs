@@ -82,6 +82,22 @@ export function check(x,csv,night){
  assert(invalid.status.includes('unchanged') && key('\x13').scene.title.includes('FIELD CODE'),'no effect on bad code');
  assert(key('\x12').scene.lines.includes('Canon 2000D') && key('\x13').scene.view==='Lab','fix last digit');
  assert(demo('code').detail.includes('A 1'),'two optical codes');
+ for (const id of ['break','rescue']){
+    demo(id);
+    const study=send({op:'study'});
+    assert(study.source==='simulated'&&study.interrupted.failed===2&&study.route.tiles.length===77,'combined');
+    key('\x13');
+    const r=send({op:'study'});
+    assert(r.interrupted.failed===1&&Math.abs(r.interrupted.usable_pct-study.interrupted.usable_pct-study.interrupted.gain_pct)<1e-8,'restore prefix');
+    key('\x14');assert(send({op:'study'})===null,'only in lab');
+ }
+ const exportCase=demo('rescue'),wire=JSON.stringify(send({op:'study'}));
+ demo('duel');const priorLab=JSON.stringify(send({op:'study'}));
+ assert(send({op:'checkStudy',text:wire}).b_code==='1045145','study candidate');
+ assert(send({op:'resumeStudy',text:wire.replace('simulated','physical')})===null,'source gate');
+ assert(JSON.stringify(send({op:'study'}))===priorLab,'preview and refusal preserve lab');
+ assert(JSON.stringify(send({op:'resumeStudy',text:wire}).scene)===JSON.stringify(exportCase),'restore interrupt');
+ key('\x14');assert(send({op:'resumeStudy',text:wire})===null,'no resume from Frame');
  let next=send({op:'demo',id:'link'}),trace,prior;
  for(const e of night.events){
     if(e.type==='note'){

@@ -2,7 +2,8 @@
 use crate::{display::Scene, optics::Input, planning::Plan, ENTER, F1, F2, F3};
 use serde::Serialize;
 
-#[derive(Debug, Clone, Default, Serialize, PartialEq)]
+#[derive(Debug, Clone, Default, Serialize, PartialEq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Audit {
     pub panels: usize,
     pub worst_tile: usize,
@@ -49,10 +50,17 @@ pub struct Lab {
     pub(crate) page: usize,
     pub center: bool,
     pub(crate) dial: crate::dial::Dial,
-    spread: usize,
+    pub(crate) spread: usize,
     pub limits: crate::fit::Limits,
     pub clock: crate::clock::Clock,
     pub coverage: crate::coverage::Coverage,
+}
+pub(crate) fn panels(n: usize) -> String {
+    if n == 1 {
+        "1 panel".into()
+    } else {
+        format!("{n} panels")
+    }
 }
 impl Lab {
     pub fn start(input: Input, pin: Plan) -> Self {
@@ -91,15 +99,15 @@ impl Lab {
         self.coverage = Default::default();
         self.b = Audit::run(self.input, &self.trial)
     }
-    const VIEWS: usize = 7;
+    const VIEWS: usize = 8;
     pub fn goto(&mut self, page: usize) {
         self.page = page % Self::VIEWS;
-        if self.page == 6 {
+        if self.page == 7 {
             if let Some(id) = self.trial.field_code(self.input) {
                 self.dial.preset(&id);
             }
         }
-        if matches!(self.page, 2 | 3) && self.coverage.bytes() == 0 {
+        if matches!(self.page, 2 | 3 | 6) && self.coverage.bytes() == 0 {
             self.coverage = crate::coverage::Coverage::new(&self.trial.grid(self.input))
         }
     }
@@ -112,13 +120,27 @@ impl Lab {
             });
             return;
         }
-        if self.page == 6 {
+        if self.page == 7 {
             if matches!(k, F3 | ENTER) {
                 if let Some((input, p)) = self.dial.preview() {
                     *self = Self::start(input, p)
                 }
             } else {
                 self.dial.key(k)
+            }
+            return;
+        }
+        if self.page == 6 {
+            match k {
+                F1 => self.center = !self.center,
+                F2 => self.goto(2),
+                F3 | ENTER => {
+                    if let Some(n) = self.interrupted(None).0.restore {
+                        self.coverage.select(n - 1);
+                        self.coverage.toggle();
+                    }
+                }
+                _ => self.clock.key(k),
             }
             return;
         }
@@ -193,12 +215,50 @@ impl Lab {
             _ => {}
         }
     }
+    fn interrupted(
+        &self,
+        d: Option<&mut crate::planning::Diagram>,
+    ) -> (crate::coverage::Yield, f64, usize) {
+        let g = self.trial.grid(self.input);
+        let done = self.clock.stop(g.count).completed;
+        let path = crate::clock::Route::simulate(&g, &self.coverage, self.center, done, None);
+        (
+            self.coverage.interrupted(&path.tiles, done, d),
+            path.covered_pct,
+            done,
+        )
+    }
     pub fn band(&self) -> u8 {
         [1, 5, 10][self.spread]
     }
     pub fn present(&self, v: &mut Scene) {
         let (a, b) = self.pair();
         if self.page == 6 {
+            let mut d = self.trial.grid(self.input).diagram();
+            let (r, ideal, done) = self.interrupted(Some(&mut d));
+            v.title = "INTERRUPTED  /  SIM".into();
+            v.headline = format!("{:.2}% usable", r.usable_pct);
+            v.detail = format!(
+                "{} s   {}",
+                self.clock.seconds,
+                if self.center { "Center first" } else { "Rows" }
+            );
+            v.lines = vec![
+                format!("{done} tried   {} failed", r.failed),
+                format!("No failures  {ideal:.2}%"),
+                match r.restore {
+                    Some(n) => format!("Fix {}   +{:.2}%", n, r.gain_pct),
+                    None => "No failed attempts".into(),
+                },
+                "L/R time   F2 outages".into(),
+                "Fix assumes file found".into(),
+            ];
+            v.diagram = Some(d);
+            v.status = "F3 adds no time".into();
+            v.keys = ["Order", "Edit", "Fix", "Back"];
+            return;
+        }
+        if self.page == 7 {
             self.dial.draw(
                 v,
                 self.pin.field_code(self.input).unwrap_or_default(),
@@ -209,13 +269,17 @@ impl Lab {
         if self.page == 5 {
             let e = self.trial.envelope(self.input, self.band());
             v.title = "SIZE RANGE  /  SIM".into();
-            v.headline = format!("{} to {} panels", e.low, e.high);
+            v.headline = if e.low == e.high {
+                panels(e.low)
+            } else {
+                format!("{} to {} panels", e.low, e.high)
+            };
             v.detail = format!("B {} mm   lap {}%", b.focal_mm, b.overlap_pct);
             v.lines = vec![
                 self.trial.subject(self.input),
-                format!("-{}%   {} panels", e.pct, e.low),
-                format!("Now   {} panels", e.nominal),
-                format!("+{}%   {} panels", e.pct, e.high),
+                format!("-{}%   {}", e.pct, panels(e.low)),
+                format!("Now   {}", panels(e.nominal)),
+                format!("+{}%   {}", e.pct, panels(e.high)),
                 "Next increase above".into(),
                 format!("{:.5} deg ({})", e.boundary_deg, e.axis),
                 format!("Reserve {} extra", e.high - e.nominal),
@@ -229,7 +293,7 @@ impl Lab {
             let pick = self.limits.choice(self.input, &self.trial);
             let m = pick.audit;
             v.title = "PANEL LIMIT   /   SIM".into();
-            v.headline = format!("{} mm   {} panels", m.focal_mm, m.panels);
+            v.headline = format!("{} mm   {}", m.focal_mm, panels(m.panels));
             v.detail = format!("Cap {}   min lap {}%", pick.limit, pick.min_overlap);
             v.lines = vec![
                 self.trial.subject(self.input),
@@ -363,12 +427,11 @@ impl Lab {
         let gap = |x: &Audit| x.first_gap_px.map_or("none".to_string(), |g| g.to_string());
         v.lines = vec![
             self.trial.subject(self.input),
-            "              A       B".into(),
-            format!("Lens mm {:>7} {:>7}", a.focal_mm, b.focal_mm),
-            format!("Overlap {:>6}% {:>6}%", a.overlap_pct, b.overlap_pct),
-            format!("Panels  {:>7} {:>7}", a.panels, b.panels),
-            format!("Loss %  {:>7.2} {:>7.2}", a.worst_pct, b.worst_pct),
-            format!("Y gap px{:>7} {:>7}", gap(a), gap(b)),
+            format!("Lens mm  A {}  B {}", a.focal_mm, b.focal_mm),
+            format!("Overlap  A {}%  B {}%", a.overlap_pct, b.overlap_pct),
+            format!("Panels   A {}  B {}", a.panels, b.panels),
+            format!("Loss %   A {:.2}  B {:.2}", a.worst_pct, b.worst_pct),
+            format!("Y gap px A {}  B {}", gap(a), gap(b)),
             "Worst one-panel loss".into(),
             "Y gap = first pixel".into(),
             "L/R lap     Down risk".into(),

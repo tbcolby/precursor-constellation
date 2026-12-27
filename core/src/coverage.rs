@@ -159,3 +159,56 @@ impl Coverage {
         }
     }
 }
+
+#[derive(serde::Serialize, serde::Deserialize, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Yield {
+    pub failed: usize,
+    pub usable_pct: f64,
+    pub restore: Option<usize>,
+    pub gain_pct: f64,
+}
+impl Coverage {
+    /// Net area of a prefix. Only attempts in the prefix may be recovered.
+    pub fn interrupted(
+        &self,
+        order: &[usize],
+        completed: usize,
+        mut d: Option<&mut Diagram>,
+    ) -> Yield {
+        let mut seen = vec![false; self.absent.len()];
+        for &n in order.iter().take(completed) {
+            if let Some(v) = seen.get_mut(n.wrapping_sub(1)) {
+                *v = true
+            }
+        }
+        let mut area = 0.;
+        let mut gains = vec![0.; self.absent.len()];
+        for c in &self.cells {
+            if c.tiles().any(|i| seen[i] && !self.absent[i]) {
+                area += c.area;
+            } else {
+                if let Some(pic) = d.as_mut() {
+                    Grid::hatch(c.rect.map(|v| f64::from(v) / 32767.), pic)
+                }
+                for i in c.tiles().filter(|&i| seen[i]) {
+                    gains[i] += c.area;
+                }
+            }
+        }
+        let mut r = Yield {
+            failed: 0,
+            usable_pct: area.clamp(0., 1.) * 100.,
+            restore: None,
+            gain_pct: 0.,
+        };
+        for i in self.missing().filter(|&i| seen[i]) {
+            r.failed += 1;
+            if r.restore.is_none() || gains[i] * 100. > r.gain_pct + 1e-10 {
+                r.gain_pct = gains[i].min(1.) * 100.;
+                r.restore = Some(i + 1);
+            }
+        }
+        r
+    }
+}

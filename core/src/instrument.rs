@@ -243,7 +243,7 @@ impl App {
             "choose" | "wide" => View::Plan,
             "coast" => View::Drift,
             "duel" | "risk" | "outages" | "repair" | "limit" | "center" | "cap" | "range"
-            | "code" | "recall" => View::Lab,
+            | "code" | "recall" | "break" | "rescue" => View::Lab,
             "panels" | "loss" | "offset" => View::Mosaic,
             _ => return false,
         };
@@ -282,13 +282,23 @@ impl App {
             self.lab.goto(5);
         }
         if id == "code" || id == "recall" {
-            self.lab.goto(6);
+            self.lab.goto(7);
             if id == "recall" {
                 self.lab.dial.rehearsal();
             }
         }
         if id == "cap" {
             self.lab.goto(4);
+        }
+        if matches!(id, "break" | "rescue") {
+            self.plan.change_size(-1);
+            self.lab = crate::lab::Lab::start(self.input, self.plan.clone());
+            self.lab.center = id == "rescue";
+            self.lab.goto(6);
+            for n in [1, 2, 38, 39] {
+                self.lab.coverage.select(n - 1);
+                self.lab.coverage.toggle();
+            }
         }
         if id == "repair" {
             self.plan.change_size(-1);
