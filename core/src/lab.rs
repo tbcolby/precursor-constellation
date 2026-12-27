@@ -48,6 +48,7 @@ pub struct Lab {
     pub(crate) b: Audit,
     pub(crate) page: usize,
     pub center: bool,
+    pub(crate) dial: crate::dial::Dial,
     spread: usize,
     pub limits: crate::fit::Limits,
     pub clock: crate::clock::Clock,
@@ -66,6 +67,7 @@ impl Lab {
             page: 0,
             coverage: Default::default(),
             center: false,
+            dial: Default::default(),
             spread: 1,
             limits: Default::default(),
             clock: Default::default(),
@@ -89,9 +91,14 @@ impl Lab {
         self.coverage = Default::default();
         self.b = Audit::run(self.input, &self.trial)
     }
-    const VIEWS: usize = 6;
+    const VIEWS: usize = 7;
     pub fn goto(&mut self, page: usize) {
         self.page = page % Self::VIEWS;
+        if self.page == 6 {
+            if let Some(id) = self.trial.field_code(self.input) {
+                self.dial.preset(&id);
+            }
+        }
         if matches!(self.page, 2 | 3) && self.coverage.bytes() == 0 {
             self.coverage = crate::coverage::Coverage::new(&self.trial.grid(self.input))
         }
@@ -103,6 +110,16 @@ impl Lab {
             } else {
                 self.page + Self::VIEWS - 1
             });
+            return;
+        }
+        if self.page == 6 {
+            if matches!(k, F3 | ENTER) {
+                if let Some((input, p)) = self.dial.preview() {
+                    *self = Self::start(input, p)
+                }
+            } else {
+                self.dial.key(k)
+            }
             return;
         }
         if self.page == 5 {
@@ -181,6 +198,14 @@ impl Lab {
     }
     pub fn present(&self, v: &mut Scene) {
         let (a, b) = self.pair();
+        if self.page == 6 {
+            self.dial.draw(
+                v,
+                self.pin.field_code(self.input).unwrap_or_default(),
+                self.trial.field_code(self.input).unwrap_or_default(),
+            );
+            return;
+        }
         if self.page == 5 {
             let e = self.trial.envelope(self.input, self.band());
             v.title = "SIZE RANGE  /  SIM".into();

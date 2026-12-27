@@ -78,6 +78,10 @@ export function check(x,csv,night){
  assert(demo('cap').title.includes('PANEL LIMIT') && key('←').scene.headline.includes('600 mm'),'one panel lens');
  assert(key('\x13').scene.glass==='Sigma600','copy selection');
  assert(demo('range').lines[2].includes('77 panels') && key('\x11').scene.lines[3].includes('+10%'),'size reserve');
+ const invalid=demo('recall');
+ assert(invalid.status.includes('unchanged') && key('\x13').scene.title.includes('FIELD CODE'),'no effect on bad code');
+ assert(key('\x12').scene.lines.includes('Canon 2000D') && key('\x13').scene.view==='Lab','fix last digit');
+ assert(demo('code').detail.includes('A 1'),'two optical codes');
  let next=send({op:'demo',id:'link'}),trace,prior;
  for(const e of night.events){
     if(e.type==='note'){

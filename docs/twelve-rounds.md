@@ -70,3 +70,15 @@ Next show how fragile a grid can be when the apparent size changes. Hold the len
 The 3° example needs 77 panels. A 10% larger disk needs 96. The width crosses its current limit just above 3.08032° rounded. A smaller disk may cost fewer panels. This changes disk diameter only, without moving the center, estimating a probability, or deriving a real sky position. A test stepped across the exact boundary in all 2,160 combinations of body, margin, size slot, glass and overlap at the default Moon diameter.
 
 Next give each optical plan a seven-digit field code that fits on paper. Include the schema generation, body, working Moon size even for a hypothetical subject, margin, subject, lens and overlap. Exclude sessions, timestamps, records and notes. Exhaust the whole domain, including every one-digit transcription error. Reconstruct at tile one and default drift rate. No network or pairing.
+
+## 34 review and 35–36 plan
+
+All 36,720 optical combinations round-trip and all 2,313,360 single-digit substitutions fail validation. V1 is the decimal digit 1, five zero-padded payload digits and a Luhn check digit over the six preceding digits. This catches typing errors, with no claims about authenticity or all transpositions. Read the mixed radices in [field.rs](../core/src/planning/field.rs) from most to least significant. Glass is always the selected lens, even when the original frame has a different lens.
+
+Next make the code usable with just the device keys. Show both codes. Preview what a valid replacement means before the operator explicitly restarts the scratch experiment from that plan. A mistyped code must leave the experiment unchanged. F4 must still return to the untouched original. Test this with buttons, a keyboard, a second body and a second lens. Measure decoding separately from geometry.
+
+## 36 review and 37–38 plan
+
+The rehearsal leaves the Lab untouched on a bad check digit. F2 fixes the last digit in that example. A full seven-digit replacement from a different body, subject, margin and lens updated the preview and became A only on F3. F4 restored the original frame. The development host decoded 100,000 codes in 0.93–0.99 ms in the release example. Decoding excludes redraw, geometry, allocation of screen labels and the cost of reading the keys.
+
+Next publish a small versioned file for the Lab. Serialize the two codes, timing scenario and order, outages, limits and sensitivity. Include recomputed results. Restrict inputs to supported values and reject disagreement on replay. Keep the field book and observations completely separate. Exercise a standalone Swift reader against the same fixture without opening the Apple applications.

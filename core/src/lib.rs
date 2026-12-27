@@ -6,6 +6,7 @@ pub mod records;
 pub use instrument::*;
 pub mod clock;
 pub mod coverage;
+pub mod dial;
 pub mod display;
 pub mod fit;
 pub mod lab;

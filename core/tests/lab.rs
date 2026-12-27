@@ -253,3 +253,90 @@ fn selection_preserves_pin() {
     assert_eq!(a.lab.pair().0, &pin);
     assert_eq!(a.lab.pair().1.focal_mm, 600);
 }
+
+#[test]
+fn optical_codes_are_one_to_one_and_catch_every_single_digit_error() {
+    let mut seen = std::collections::HashSet::new();
+    for body in BODIES {
+        for angle_mdeg in (480..=560).step_by(5) {
+            for margin_pct in (0..=20).step_by(5) {
+                for glass in GLASS {
+                    let input = Input {
+                        body,
+                        glass,
+                        angle_mdeg,
+                        margin_pct,
+                    };
+                    let mut p = Plan::from_frame(input);
+                    for _ in 0..9 {
+                        for _ in 0..4 {
+                            let code = p.field_code(input).unwrap();
+                            assert!(seen.insert(code.clone()));
+                            let (i, q) = Plan::from_field_code(&code).unwrap();
+                            assert_eq!(i, input);
+                            assert_eq!(q.subject(i), p.subject(i));
+                            assert_eq!(q.glass(), glass);
+                            assert_eq!(q.grid(i).overlap_pct, p.grid(i).overlap_pct);
+                            let mut bytes = code.as_bytes().to_vec();
+                            for j in 0..7 {
+                                let before = bytes[j];
+                                for n in b'0'..=b'9' {
+                                    if n == before {
+                                        continue;
+                                    }
+                                    bytes[j] = n;
+                                    assert!(Plan::from_field_code(
+                                        std::str::from_utf8(&bytes).unwrap()
+                                    )
+                                    .is_none());
+                                }
+                                bytes[j] = before;
+                            }
+                            p.change_overlap(1);
+                        }
+                        p.change_size(1);
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(seen.len(), 36720);
+    for invalid in [
+        "", "💫abc", "0000000", "1999990", "1 00000", "00000000", "1999999",
+    ] {
+        assert!(Plan::from_field_code(invalid).is_none());
+    }
+}
+
+#[test]
+fn code_is_a_preview_until_load_and_f4_restores_source() {
+    let mut app = App::default();
+    app.demo("recall");
+    let before = app.lab.pair().0.clone();
+    app.key(F3, "", None);
+    assert_eq!(&before, app.lab.pair().0);
+    assert!(app.scene().title.starts_with("FIELD CODE"));
+    app.key(F2, "", None);
+    assert!(app.scene().lines.contains(&"Canon 2000D".to_owned()));
+    app.demo("code");
+    let i = Input {
+        body: Body::SonyPreview,
+        glass: Glass::Ef300,
+        margin_pct: 20,
+        angle_mdeg: 530,
+    };
+    let mut p = Plan::from_frame(i);
+    p.change_size(-1);
+    let code = p.field_code(i).unwrap();
+    for k in code.chars() {
+        app.key(k, "", None);
+    }
+    assert_eq!(&before, app.lab.pair().0);
+    app.key(F3, "", None);
+    assert_eq!(app.lab.frame(), i);
+    assert_eq!(app.lab.pair().0, &Audit::run(i, &p));
+    assert_eq!(app.scene().body, i.body);
+    app.key(F4, "", None);
+    assert_eq!(app.view, View::Frame);
+    assert_eq!(app.input, Input::default());
+}

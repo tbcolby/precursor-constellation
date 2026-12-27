@@ -259,6 +259,10 @@ impl App {
                 v.measured = None;
                 v.solution = self.lab.candidate().result(self.lab.frame());
                 v.glass = self.lab.candidate().glass();
+                let i = self.lab.frame();
+                v.body = i.body;
+                v.margin = i.margin_pct;
+                v.angle = i.angle_mdeg;
                 self.lab.present(&mut v)
             }
             Plan => {
@@ -510,7 +514,7 @@ impl App {
                     "E eyepieces   L link",
                     "K keep   B book",
                     "P plan   G drift   M tiles",
-                    "R reset working frame",
+                    "J Lab   R reset frame",
                     "Backspace   back / leave",
                     "F4 cancels text entry",
                     "Scenarios only. Check fit.",

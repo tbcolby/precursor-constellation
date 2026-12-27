@@ -17,6 +17,12 @@ fn main() {
             black_box(constellation_core::fit::Choice::search(i, &p, 300, 15));
         }
         println!("1000 full searches {:?}", start.elapsed());
+        let code = p.field_code(i).unwrap();
+        let start = Instant::now();
+        for _ in 0..100000 {
+            black_box(Plan::from_field_code(black_box(&code)));
+        }
+        println!("{code}   100000 decodes {:?}", start.elapsed());
         let grid = p.grid(i);
         let mut c = constellation_core::coverage::Coverage::new(&grid);
         for j in (0..grid.count).step_by(2) {
