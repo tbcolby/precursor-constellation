@@ -30,6 +30,7 @@ pub struct App {
     pub input: Input,
     pub plan: crate::planning::Plan,
     pub page: usize,
+    pub missing: bool,
     pub view: View,
     pub row: usize,
     pub draft: String,
@@ -104,6 +105,7 @@ impl App {
         }
     }
     fn home(&mut self) {
+        self.missing = false;
         self.view = View::Frame;
         self.history.clear();
     }
@@ -118,6 +120,7 @@ impl App {
         if self.history.len() >= 6 {
             self.history.remove(0);
         }
+        self.missing = false;
         self.history.push(self.view);
         self.view = v;
         self.status.clear();
@@ -213,7 +216,7 @@ impl App {
             "plate" => View::Keep,
             "choose" | "wide" => View::Plan,
             "coast" => View::Drift,
-            "panels" => View::Mosaic,
+            "panels" | "loss" => View::Mosaic,
             _ => return false,
         };
         self.reset();
@@ -238,6 +241,7 @@ impl App {
             self.input.margin_pct = 5;
         }
         self.open(v);
+        self.missing = id == "loss";
         if id == "wide" {
             self.plan.change_size(-1)
         }
@@ -257,6 +261,10 @@ impl App {
             return None;
         }
         self.status.clear();
+        if self.view == Mosaic && self.missing && matches!(k, BACK | F4) {
+            self.missing = false;
+            return None;
+        }
         if k == BACK || k == F4 && self.view != Frame {
             if k == BACK && self.text().is_some_and(|s| !s.is_empty()) {
                 let mut t = self.text()?.to_owned();
@@ -386,7 +394,8 @@ impl App {
                 _ => (),
             },
             Mosaic => match k {
-                F1 | ENTER => self.plan.step(self.input, 1),
+                ENTER | 'x' | 'X' => self.missing = !self.missing,
+                F1 => self.plan.step(self.input, 1),
                 F2 => self.plan.change_overlap(1),
                 F3 => self.plan.change_lens(1),
                 '↑' | '↓' => self.plan.change_size(if k == '↑' { -1 } else { 1 }),

@@ -319,8 +319,37 @@ impl App {
                     "Right +X   Down +Y".into(),
                     "Square pixels assumed".into(),
                 ];
-                v.diagram = Some(g.diagram());
-                v.status = "L/R tiles   F2 overlap".into();
+                let mut diagram = g.diagram();
+                v.status = "Enter lose tile   F2 overlap".into();
+                if self.missing {
+                    title("ONE TILE LOST   /   SIM", ["Next", "Lap", "Lens", "Undo"]);
+                    let loss = g.loss() * 100.;
+                    let amount = if loss > 0. && loss < 0.005 {
+                        "<0.01%".to_string()
+                    } else if loss < 100. && loss > 99.995 {
+                        ">99.99%".to_string()
+                    } else {
+                        format!("{loss:.2}%")
+                    };
+                    v.headline = format!("{amount} missing");
+                    v.detail = format!("Lost tile {}/{}    {f} mm", g.index + 1, g.count);
+                    v.lines[2] = format!("{}  {}x{}", self.plan.subject(input), g.cols, g.rows);
+                    v.lines[3] = "Fraction of disk area".into();
+                    if loss > 0. {
+                        g.shade_loss(&mut diagram);
+                    }
+                    v.lines[4] = if loss == 0. {
+                        "Disk still covered"
+                    } else if diagram.hatch.is_empty() {
+                        "Gap below display scale"
+                    } else {
+                        "Hatching shows the gap"
+                    }
+                    .into();
+                    v.lines[5] = "All other panels present".into();
+                    v.status = "Arrows try another   F4 undo".into()
+                }
+                v.diagram = Some(diagram);
             }
             Review => {
                 title("READ   /   SIM", ["Next", "Prev", "", "Back"]);

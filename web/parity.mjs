@@ -48,6 +48,10 @@ export function check(x,csv,night){
  }
  assert(!JSON.stringify(map).includes('annotation'),'no private notes');
 
+ const drill=demo('loss');
+ assert(drill.headline.includes('missing')&&drill.diagram.hatch.length>0,'gap is visible');
+ assert(send({op:'layout'})===null,'no partial exports');
+ assert(key('\x14').scene.diagram.hatch.length===0&&send({op:'layout'}).panels.length===2,'restore');
  let next=send({op:'demo',id:'link'}),trace,prior;
  for(const e of night.events){
     if(e.type==='note'){

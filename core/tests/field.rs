@@ -162,3 +162,95 @@ fn old_book_full_note_parent_and_refresh() {
     assert!(a.scene().lines.contains(&"Parent unavailable".into()));
     assert_eq!(a.book[0].annotation.text, note)
 }
+
+#[test]
+fn lost_tile_math_agrees_with_independent_image_sampling() {
+    let i = Input::default();
+    let mut p = Plan::from_frame(i);
+    let mut witnessed = [false; 3];
+    let mut compared = 0;
+    // Rasterize the union directly. Use actual panel footprints, without the
+    // implementation's unique bounds, circles integral, or rounded drawing.
+    for _ in 0..9 {
+        for _ in 0..4 {
+            let first = p.grid(i);
+            let mut panels = Vec::new();
+            for _ in 0..first.count {
+                panels.push(p.grid(i));
+                p.step(i, 1);
+            }
+            let mut total = 0usize;
+            let mut unique = vec![0usize; panels.len()];
+            for y in -100..100 {
+                for x in -100..100 {
+                    let a = x as f64 + 0.5;
+                    let b = y as f64 + 0.5;
+                    if a * a + b * b > 10000. {
+                        continue;
+                    }
+                    let (u, v) = (a * first.diameter / 200., b * first.diameter / 200.);
+                    let mut hits = panels.iter().filter(|g| {
+                        (u - g.center_x).abs() < g.width / 2.
+                            && (v - g.center_y).abs() < g.height / 2.
+                    });
+                    let index = hits.next().unwrap().index;
+                    if hits.next().is_none() {
+                        unique[index] += 1;
+                    }
+                    total += 1;
+                }
+            }
+            for (k, g) in panels.iter().enumerate() {
+                let loss = g.loss();
+                assert!(
+                    (loss - unique[k] as f64 / total as f64).abs() < 0.006,
+                    "{g:?} loss {loss}"
+                );
+                assert!((g.loss() - panels[panels.len() - 1 - k].loss()).abs() < 1e-12);
+                let mut d = g.diagram();
+                g.shade_loss(&mut d);
+                for [l, r, j] in d.hatch {
+                    assert!(l < r && l >= 0 && r < 276 && (0..146).contains(&j));
+                    for x in [l, r] {
+                        assert!((x - 138).pow(2) + (j - 73).pow(2) <= d.radius.pow(2));
+                    }
+                }
+                witnessed[if loss == 1. {
+                    0
+                } else if loss == 0. {
+                    1
+                } else {
+                    2
+                }] = true;
+                compared += 1;
+            }
+            assert!(panels.iter().map(|g| g.loss()).sum::<f64>() <= 1. + 1e-10);
+            p.change_overlap(1);
+        }
+        p.change_size(1);
+    }
+    assert_eq!(witnessed, [true; 3]);
+    println!("{compared} panel removals compared");
+}
+
+#[test]
+fn missing_panel_is_a_reversible_preview() {
+    let mut a = App::default();
+    assert!(a.demo("panels"));
+    let s = a.scene();
+    hit(&mut a, ENTER);
+    let loss = a.plan.grid(a.input).loss();
+    assert!((0.36..0.38).contains(&loss));
+    assert!(a.missing);
+    hit(&mut a, F4);
+    assert_eq!(s.headline, a.scene().headline);
+    hit(&mut a, 'x');
+    hit(&mut a, F2);
+    assert!(a.plan.grid(a.input).loss() < loss);
+    hit(&mut a, ENTER);
+    hit(&mut a, F4);
+    assert_eq!(a.view, View::Frame);
+    assert!(a.book.is_empty() && !a.missing);
+    assert!(a.demo("loss") && a.missing);
+    assert!(a.demo("panels") && !a.missing);
+}

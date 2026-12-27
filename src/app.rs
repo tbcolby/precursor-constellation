@@ -124,6 +124,12 @@ pub fn paint(screen: &Screen, v: &Scene, disk: &mut Disk) {
                     1,
                     false,
                 );
+                for &[l, r, j] in &d.hatch {
+                    screen.line(
+                        Point::new(x + l as isize, y + j as isize),
+                        Point::new(x + r as isize, y + j as isize),
+                    );
+                }
                 for (i, &[l, t, r, b]) in d.boxes.iter().enumerate() {
                     screen.frame(
                         Point::new(x + l as isize, y + t as isize),

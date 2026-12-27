@@ -96,6 +96,77 @@ impl Grid {
             diameter,
         }
     }
+    // A point is uniquely supplied by this panel iff BOTH its column
+    // and its row are unique. All other row/column pairs have a panel.
+    // Normalize to a unit disk to avoid large-area subtraction in pixels.
+    fn unique_bounds(&self) -> [f64; 4] {
+        let axis = |i: usize, n: usize, c: f64, size: f64, step: f64| {
+            let left = if i == 0 {
+                c - size / 2.
+            } else {
+                c - step + size / 2.
+            };
+            let right = if i + 1 == n {
+                c + size / 2.
+            } else {
+                c + step - size / 2.
+            };
+            let clip = |x: f64| (2. * x / self.diameter).clamp(-1., 1.);
+            (clip(left), clip(right))
+        };
+        let (l, r) = axis(self.col, self.cols, self.center_x, self.width, self.step_x);
+        let (t, b) = axis(self.row, self.rows, self.center_y, self.height, self.step_y);
+        [l, t, r, b]
+    }
+
+    /// Fraction of a centered disk uncovered when this panel alone disappears.
+    pub fn loss(&self) -> f64 {
+        let [l, t, r, b] = self.unique_bounds();
+        let x = l.max(0.).max(-r);
+        let y = t.max(0.).max(-b);
+        if x * x + y * y >= 1. || r <= l || b <= t {
+            return 0.;
+        }
+        // Signed circle area between the axes and (x,y). Integrate the
+        // rectangle up to its crossing, then the arc sqrt(1-x^2).
+        let quadrant = |x: f64, y: f64| {
+            let a = x.abs();
+            let h = y.abs();
+            let corner = libm::sqrt(1. - h * h);
+            let arc = |u: f64| (u * libm::sqrt(1. - u * u) + libm::asin(u)) / 2.;
+            let area = if a <= corner {
+                a * h
+            } else {
+                corner * h + arc(a) - arc(corner)
+            };
+            area.copysign(x * y)
+        };
+        ((quadrant(r, b) - quadrant(l, b) - quadrant(r, t) + quadrant(l, t))
+            / core::f64::consts::PI)
+            .clamp(0., 1.)
+    }
+
+    /// Only hatch full three-pixel stripes. Tiny gaps can be subpixel.
+    pub fn shade_loss(&self, d: &mut Diagram) {
+        let [l, t, r, b] = self.unique_bounds();
+        let radius = d.radius as f64;
+        if radius < 1. {
+            return;
+        }
+        for j in (-d.radius..=d.radius).step_by(3) {
+            let y = f64::from(j) / radius;
+            if y < t || y > b {
+                continue;
+            }
+            let chord = libm::sqrt(1. - y * y);
+            let x0 = libm::ceil(l.max(-chord) * radius) as i32;
+            let x1 = libm::floor(r.min(chord) * radius) as i32;
+            if x0 < x1 {
+                d.hatch.push([138 + x0, 138 + x1, 73 + j]);
+            }
+        }
+    }
+
     /// Shared preview coordinates in a 276 by 146 logical viewport.
     pub fn diagram(&self) -> Diagram {
         let w = self.width + self.step_x * (self.cols - 1) as f64;
@@ -116,6 +187,7 @@ impl Grid {
         }
         Diagram {
             boxes,
+            hatch: Vec::new(),
             selected: self.row * self.cols + self.col,
             radius: (self.diameter * k / 2.).round() as i32,
         }
@@ -124,6 +196,7 @@ impl Grid {
 #[derive(Debug, Serialize)]
 pub struct Diagram {
     pub boxes: Vec<[i32; 4]>,
+    pub hatch: Vec<[i32; 3]>,
     pub selected: usize,
     pub radius: i32,
 }
