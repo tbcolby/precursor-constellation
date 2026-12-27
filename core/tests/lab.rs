@@ -139,3 +139,16 @@ fn marginal_gains_match_every_individual_return() {
         }
     }
 }
+
+#[test]
+fn again_has_no_residual_scenario() {
+    let mut a = App::default();
+    assert!(a.demo("repair"));
+    let frozen = serde_json::to_string(&a.scene()).unwrap();
+    for prev in ["repair", "wide", "test", "offset", "risk", "panels"] {
+        assert!(a.demo(prev));
+        a.key('→', "", None);
+        assert!(a.demo("repair"));
+        assert_eq!(frozen, serde_json::to_string(&a.scene()).unwrap());
+    }
+}

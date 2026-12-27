@@ -69,6 +69,7 @@ export function check(x,csv,night){
  assert(key('\x13').scene.headline.includes('31.55'),'restored one');
  assert(demo('repair').lines[0].includes('8 missing'),'repair');
  assert(key('\x13').scene.lines[0].includes('7 missing'),'priority');
+ const initial=JSON.stringify(demo('repair'));demo('wide');assert(JSON.stringify(demo('repair'))===initial,'reset all');
  let next=send({op:'demo',id:'link'}),trace,prior;
  for(const e of night.events){
     if(e.type==='note'){

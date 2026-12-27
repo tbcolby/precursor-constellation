@@ -217,6 +217,8 @@ impl App {
     pub fn reset(&mut self) {
         self.home();
         self.input = Input::default();
+        self.plan = crate::planning::Plan::from_frame(self.input);
+        self.lab = Default::default();
         self.row = 0;
         self.clear_chord();
         self.parent = None;
